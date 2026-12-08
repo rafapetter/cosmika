@@ -35,6 +35,7 @@ export default function NewAutomationRulePage() {
   return (
     <RecordPage>
       <RecordTitleBar
+        favorite={false}
         icon={Workflow}
         title={
           <>

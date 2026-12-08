@@ -8,7 +8,7 @@ export function SelectBox({ className, ...props }: React.ComponentProps<typeof C
     <Checkbox
       {...props}
       className={cn(
-        'relative size-3.5 border-muted-foreground after:absolute after:-inset-1.5',
+        'relative size-3.5 border-muted-foreground after:absolute after:-inset-1.5 max-md:after:-inset-4',
         className
       )}
     />
@@ -54,7 +54,7 @@ export function TableSkeleton({ testId = 'record-skeleton' }: { testId?: string 
 }
 
 export const recordTableClass =
-  'w-full border-separate border-spacing-0 whitespace-nowrap type-record [&_th]:h-8 [&_th]:border-b [&_th]:border-r [&_th]:border-border [&_th]:px-2 [&_th]:text-left [&_td]:h-8 [&_td]:border-b [&_td]:border-r [&_td]:border-border [&_td]:px-2 [&_td]:py-0 [&_td]:max-w-64 [&_td]:truncate [&_td:hover]:outline [&_td:hover]:outline-1 [&_td:hover]:-outline-offset-1 [&_td:hover]:outline-input'
+  'w-full border-separate border-spacing-0 whitespace-nowrap type-record [&_th]:h-8 max-md:[&_th]:h-11 [&_th]:border-b [&_th]:border-r [&_th]:border-border [&_th]:px-2 [&_th]:text-left [&_td]:h-8 max-md:[&_td]:h-11 [&_td]:border-b [&_td]:border-r [&_td]:border-border [&_td]:px-2 [&_td]:py-0 [&_td]:max-w-64 [&_td]:truncate [&_td:hover]:outline [&_td:hover]:outline-1 [&_td:hover]:-outline-offset-1 [&_td:hover]:outline-input'
 
 export function FilterChip({
   children,
@@ -89,7 +89,7 @@ export function FilterChip({
           type="button"
           aria-label={t('recordUi.remove')}
           onClick={onRemove}
-          className="flex size-5 items-center justify-center rounded hover:bg-foreground/[0.04]"
+          className="relative flex size-5 items-center justify-center rounded after:absolute after:-inset-3 hover:bg-foreground/[0.04] md:after:hidden"
         >
           <X className="size-3.5" />
         </button>

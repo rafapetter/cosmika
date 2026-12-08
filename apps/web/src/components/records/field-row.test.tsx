@@ -70,7 +70,7 @@ describe('FieldRow', () => {
   it('opens a field of 40px below sm and an editor of 16px', async () => {
     const user = userEvent.setup()
     render(<Two onSave={vi.fn()} />)
-    expect(screen.getByTestId('city').className).toContain('min-h-10')
+    expect(screen.getByTestId('city').className).toContain('min-h-11')
     await user.click(screen.getByTestId('city'))
     expect(screen.getByTestId('city-input').className).toContain('text-base')
   })

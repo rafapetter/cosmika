@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { NAV } from '../nav-items'
 
 type Favorite = { href: string; label: string }
-type Context = { pathname: string; items: Favorite[]; toggle: (label: string) => void }
+type Context = { pathname: string; items: Favorite[]; toggle: (label: string, href?: string) => void }
 const Favorites = React.createContext<Context | null>(null)
 
 export function FavoritesProvider({
@@ -48,10 +48,10 @@ export function FavoritesProvider({
     window.addEventListener('storage', read)
     return () => window.removeEventListener('storage', read)
   }, [key])
-  function toggle(label: string) {
-    const next = items.some((v) => v.href === pathname)
-      ? items.filter((v) => v.href !== pathname)
-      : [...items, { href: pathname, label }]
+  function toggle(label: string, href = pathname) {
+    const next = items.some((v) => v.href === href)
+      ? items.filter((v) => v.href !== href)
+      : [...items, { href, label }]
     setItems(next)
     try {
       localStorage.setItem(key, JSON.stringify(next))
@@ -62,22 +62,23 @@ export function FavoritesProvider({
   return <Favorites.Provider value={{ pathname, items, toggle }}>{children}</Favorites.Provider>
 }
 
-export function FavoriteButton({ title }: { title: React.ReactNode }) {
+export function FavoriteButton({ title, href }: { title: React.ReactNode; href?: string }) {
   const ctx = React.useContext(Favorites)
   const t = useTranslations()
   if (!ctx) return null
-  const active = ctx.items.some((v) => v.href === ctx.pathname)
-  const item = NAV.filter((v) => ctx.pathname.startsWith(v.href)).sort(
+  const target = href ?? ctx.pathname
+  const active = ctx.items.some((v) => v.href === target)
+  const item = NAV.filter((v) => target.startsWith(v.href)).sort(
     (a, b) => b.href.length - a.href.length
   )[0]
-  const label = typeof title === 'string' ? title : item ? t(item.labelKey) : ctx.pathname
+  const label = typeof title === 'string' ? title : item ? t(item.labelKey) : target
   return (
     <Button
       size="xs"
       variant="ghost"
       aria-label={t(active ? 'recordUi.unfavorite' : 'recordUi.favorite')}
       aria-pressed={active}
-      onClick={() => ctx.toggle(label)}
+      onClick={() => ctx.toggle(label, target)}
       data-testid="page-favorite"
     >
       <Star className={cn('size-4', active && 'fill-current')} />

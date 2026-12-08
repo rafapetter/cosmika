@@ -91,6 +91,7 @@ export default function NewAgentBotPage() {
   return (
     <RecordPage>
       <RecordTitleBar
+        favorite={false}
         icon={Bot}
         favoriteLabel={t('agentBots.new_title')}
         title={

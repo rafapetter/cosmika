@@ -137,6 +137,7 @@ export function CommandMenu() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
+        closeLabel={t('common.close')}
         aria-describedby={undefined}
         className="flex max-h-command max-w-command flex-col gap-0 overflow-hidden p-0 max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none"
         onCloseAutoFocus={(e) => {
@@ -198,7 +199,7 @@ export function CommandMenu() {
                     onMouseMove={() => setActive(index)}
                     onClick={() => navigate(index)}
                     className={cn(
-                      'flex h-8 w-full items-center gap-2 rounded-md px-2 text-left type-record hover:bg-foreground/[0.04]',
+                      'flex h-8 w-full items-center gap-2 rounded-md px-2 text-left type-record hover:bg-foreground/[0.04] max-md:h-11',
                       index === active && 'bg-foreground/[0.04]'
                     )}
                   >

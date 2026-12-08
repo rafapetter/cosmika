@@ -117,6 +117,38 @@ export function ConversationListPane({
   const [lastActivityBefore, setLastActivityBefore] = React.useState<string>('')
   const [sort, setSort] = React.useState<ConversationSort>('ACTIVITY_DESC')
   const [advancedOpen, setAdvancedOpen] = React.useState(false)
+  const advancedRef = React.useRef<HTMLDivElement>(null)
+  const advancedToggleRef = React.useRef<HTMLButtonElement>(null)
+  // The filters panel behaves as a popover: Escape and a click outside close
+  // it, and so does opening another page. A choice list a filter opened
+  // (Radix renders it in a portal) counts as inside.
+  React.useEffect(() => {
+    if (!advancedOpen) return
+    const inside = (el: EventTarget | null) =>
+      el instanceof Element &&
+      (advancedRef.current?.contains(el) ||
+        advancedToggleRef.current?.contains(el) ||
+        el.closest('[data-radix-popper-content-wrapper],[role="listbox"]'))
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (document.querySelector('[role="listbox"]')) return
+      setAdvancedOpen(false)
+      advancedToggleRef.current?.focus()
+    }
+    function onPointer(e: PointerEvent) {
+      if (!inside(e.target)) setAdvancedOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointer)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointer)
+    }
+  }, [advancedOpen])
+  // Opening a conversation (or any other page) closes the panel.
+  React.useEffect(() => {
+    setAdvancedOpen(false)
+  }, [pathname])
   const [q, setQ] = React.useState('')
   const [appliedQ, setAppliedQ] = React.useState('')
   const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set())
@@ -461,7 +493,7 @@ export function ConversationListPane({
           t={t}
         />
       ) : (
-        <RecordTitleBar icon={MessageSquare} title={t('conversations.title')}>
+        <RecordTitleBar icon={MessageSquare} title={t('conversations.title')} favoriteHref="/conversations">
           <div className="flex items-center gap-1">
             {mode === 'box' ? (
               <Button
@@ -521,8 +553,10 @@ export function ConversationListPane({
           </DropdownMenuContent>
         </DropdownMenu>
         <ViewBarButton
+          ref={advancedToggleRef}
           aria-label={t('conversations.advanced_filters')}
           aria-expanded={advancedOpen}
+          aria-controls="conversation-filters"
           active={advancedFilterCount > 0 || controlMode !== 'ALL' || advancedOpen}
           data-testid="advanced-filters-toggle"
           onClick={() => setAdvancedOpen((o) => !o)}
@@ -618,6 +652,10 @@ export function ConversationListPane({
       <div className="relative shrink-0">
         {advancedOpen ? (
           <div
+            ref={advancedRef}
+            id="conversation-filters"
+            role="group"
+            aria-label={t('conversations.advanced_filters')}
             className="absolute right-0 top-0 z-30 max-h-[60dvh] w-80 max-w-full space-y-2 overflow-y-auto rounded-md border border-input bg-background p-3 shadow-md"
             data-testid="more-filters"
           >
@@ -777,6 +815,7 @@ export function ConversationListPane({
                   type="date"
                   value={createdAfter}
                   onChange={(e) => setCreatedAfter(e.target.value)}
+                  aria-label={t('conversations.created_after')}
                   data-testid="created-after"
                   className={selectField}
                 />
@@ -786,6 +825,7 @@ export function ConversationListPane({
                   type="date"
                   value={createdBefore}
                   onChange={(e) => setCreatedBefore(e.target.value)}
+                  aria-label={t('conversations.created_before')}
                   data-testid="created-before"
                   className={selectField}
                 />
@@ -795,6 +835,7 @@ export function ConversationListPane({
                   type="date"
                   value={lastActivityAfter}
                   onChange={(e) => setLastActivityAfter(e.target.value)}
+                  aria-label={t('conversations.activity_after')}
                   data-testid="activity-after"
                   className={selectField}
                 />
@@ -804,6 +845,7 @@ export function ConversationListPane({
                   type="date"
                   value={lastActivityBefore}
                   onChange={(e) => setLastActivityBefore(e.target.value)}
+                  aria-label={t('conversations.activity_before')}
                   data-testid="activity-before"
                   className={selectField}
                 />
@@ -1162,10 +1204,16 @@ export function ConversationListPane({
   )
 }
 
+/** A filter of the panel: the label names the control (or the group of buttons) below it. */
 function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
+  const id = React.useId()
   return (
-    <div className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground">
-      <span>{label}</span>
+    <div
+      role="group"
+      aria-labelledby={id}
+      className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground"
+    >
+      <span id={id}>{label}</span>
       {children}
     </div>
   )

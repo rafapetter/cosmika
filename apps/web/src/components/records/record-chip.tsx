@@ -73,7 +73,7 @@ export function RecordChip({
       onClick={onClick}
       className={cn(
         base,
-        'h-6 hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary',
+        'relative h-6 after:absolute after:-inset-y-2.5 after:inset-x-0 hover:bg-foreground/[0.04] md:after:hidden active:bg-foreground/[0.08] focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary',
         className,
       )}
       {...rest}

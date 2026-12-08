@@ -219,6 +219,33 @@ describe('ConversationListPane scope', () => {
   })
 })
 
+describe('ConversationListPane filters panel', () => {
+  beforeEach(() => vi.useRealTimers())
+
+  it('closes with Escape and returns focus to the toggle', async () => {
+    await renderPane()
+    const user = userEvent.setup()
+    const toggle = screen.getByTestId('advanced-filters-toggle')
+    await user.click(toggle)
+    expect(document.getElementById('conversation-filters')).not.toBeNull()
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(document.getElementById('conversation-filters')).toBeNull())
+    expect(toggle).toHaveFocus()
+  })
+
+  it('closes on a click outside and stays open on a click inside', async () => {
+    await renderPane()
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('advanced-filters-toggle'))
+    const panel = document.getElementById('conversation-filters')!
+    await user.click(panel)
+    expect(document.getElementById('conversation-filters')).not.toBeNull()
+    await user.click(document.body)
+    await waitFor(() => expect(document.getElementById('conversation-filters')).toBeNull())
+  })
+})
+
 describe('ConversationListPane table mode', () => {
   beforeEach(() => vi.useRealTimers())
 

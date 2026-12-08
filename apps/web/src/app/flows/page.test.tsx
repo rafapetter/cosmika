@@ -64,10 +64,20 @@ describe('FlowsPage', () => {
   it('lists flows as a record table with status and step count', async () => {
     render(<FlowsPage />)
     expect(await screen.findByText('Support menu')).toBeInTheDocument()
-    expect(screen.getByText('flows.draft_only')).toBeInTheDocument()
     expect(screen.getByText('flows.status_draft')).toBeInTheDocument()
+    expect(screen.queryByText('flows.live_version')).toBeNull()
     expect(screen.getByTestId('flow-steps-f1')).toHaveTextContent('4')
     expect(screen.getByTestId('flow-link-f1')).toHaveAttribute('href', '/flows/f1')
+  })
+
+  it('notes the live version only when a draft sits on top of it', async () => {
+    apiMock.listFlows.mockResolvedValueOnce([
+      { id: 'f3', name: 'Retorno', status: 'DRAFT', hasPublished: true, stepCount: 2, updatedAt: '2026-06-20T00:00:00.000Z' },
+      { id: 'f4', name: 'Recepção', status: 'PUBLISHED', hasPublished: true, stepCount: 2, updatedAt: '2026-06-20T00:00:00.000Z' },
+    ])
+    render(<FlowsPage />)
+    await screen.findByText('Retorno')
+    expect(screen.getAllByText('flows.live_version')).toHaveLength(1)
   })
 
   it('shows zero steps instead of leaving the cell empty', async () => {
@@ -112,6 +122,17 @@ describe('FlowsPage', () => {
     await waitFor(() => expect(apiMock.publishFlow).toHaveBeenCalledWith('tok', 'acc1', 'f1'))
   })
 
+  it('offers Publish only while the flow has unpublished changes', async () => {
+    apiMock.listFlows.mockResolvedValue([
+      { id: 'f1', name: 'Support menu', status: 'PUBLISHED', hasPublished: true, stepCount: 4, updatedAt: '2026-06-20T00:00:00.000Z' },
+    ])
+    render(<FlowsPage />)
+    await screen.findByText('Support menu')
+    openMenu('f1')
+    expect(await screen.findByTestId('flow-delete-f1')).toBeInTheDocument()
+    expect(screen.queryByTestId('flow-publish-f1')).toBeNull()
+  })
+
   it('asks before deleting from the row menu, then deletes', async () => {
     render(<FlowsPage />)
     await screen.findByText('Support menu')
@@ -127,6 +148,7 @@ describe('FlowsPage', () => {
     await screen.findByText('Support menu')
     fireEvent.click(screen.getByRole('checkbox', { name: 'recordUi.select' }))
     fireEvent.click(await screen.findByTestId('flow-bulk-delete'))
+    expect(await screen.findByText('flows.bulk_delete_title')).toBeInTheDocument()
     expect(apiMock.deleteFlow).not.toHaveBeenCalled()
     fireEvent.click(await screen.findByTestId('flow-bulk-confirm'))
     await waitFor(() => expect(apiMock.deleteFlow).toHaveBeenCalledWith('tok', 'acc1', 'f1'))

@@ -62,10 +62,12 @@ export default function AgentBotsListPage() {
     [Cpu, t('agentBots.model')],
     [CircleCheck, t('recordUi.status')],
     [Radio, t('agentBots.inbox_count')],
-    [FileText, t('agentBots.persona')],
-    [BookOpen, t('agentBots.knowledge_tags')],
+    // Spend first: it is what the list is checked for. Persona and knowledge
+    // are long text and come last, where the row may scroll sideways.
     [Coins, t('agentBots.cost_last_24h')],
     [Coins, t('agentBots.daily_budget')],
+    [FileText, t('agentBots.persona')],
+    [BookOpen, t('agentBots.knowledge_short')],
   ]
 
   return (
@@ -149,19 +151,6 @@ export default function AgentBotsListPage() {
                         <span className="text-muted-foreground">{t('recordUi.no_channels')}</span>
                       )}
                     </td>
-                    <td data-testid={`bot-${bot.id}-persona`}>
-                      <span className="line-clamp-2 max-w-72 text-muted-foreground">
-                        {bot.description || bot.systemPrompt}
-                      </span>
-                    </td>
-                    <td data-testid={`bot-${bot.id}-knowledge`} className="text-muted-foreground">
-                      {bot.knowledgeTags.length > 0
-                        ? t('agentBots.knowledge_base_tags', {
-                            tags: bot.knowledgeTags.join(', '),
-                            count: bot.knowledgeArticleCount,
-                          })
-                        : t('agentBots.knowledge_base_all', { count: bot.knowledgeArticleCount })}
-                    </td>
                     <td className="tabular-nums">
                       <div className="flex items-center gap-3">
                         <span>{formatUsd(bot.costLast24hUsd, locale, 4)}</span>
@@ -178,6 +167,19 @@ export default function AgentBotsListPage() {
                       </div>
                     </td>
                     <td className="tabular-nums">{formatUsd(bot.dailyBudgetUsd, locale)}</td>
+                    <td data-testid={`bot-${bot.id}-persona`}>
+                      <span className="line-clamp-2 max-w-56 text-muted-foreground">
+                        {bot.description || bot.systemPrompt}
+                      </span>
+                    </td>
+                    <td data-testid={`bot-${bot.id}-knowledge`} className="text-muted-foreground">
+                      {bot.knowledgeTags.length > 0
+                        ? t('agentBots.knowledge_base_tags', {
+                            tags: bot.knowledgeTags.join(', '),
+                            count: bot.knowledgeArticleCount,
+                          })
+                        : t('agentBots.knowledge_base_all', { count: bot.knowledgeArticleCount })}
+                    </td>
                   </tr>
                 )
               })}

@@ -75,3 +75,21 @@ it('guarda fluxos diferentes pelo nome, mesmo com trilha no título', async () =
   expect(screen.getByRole('link', { name: 'Recepção' })).toHaveAttribute('href', '/flows/f1')
   expect(screen.getByRole('link', { name: 'Retorno' })).toHaveAttribute('href', '/flows/f2')
 })
+
+it('favorita o endereço pedido no lugar do caminho atual e some quando desligado', async () => {
+  localStorage.clear()
+  const user = userEvent.setup()
+  const tree = (favorite: boolean) => (
+    <NextIntlClientProvider locale="pt-BR" messages={messages['pt-BR']}>
+      <FavoritesProvider userId="u1" accountId="a1" pathname="/conversations/cv1">
+        <RecordTitleBar icon={Share2} title="Conversas" favoriteHref="/conversations" favorite={favorite} />
+        <FavoriteNav collapsed={false} isAdmin />
+      </FavoritesProvider>
+    </NextIntlClientProvider>
+  )
+  const view = render(tree(true))
+  await user.click(screen.getByTestId('page-favorite'))
+  expect(screen.getByRole('link', { name: 'Conversas' })).toHaveAttribute('href', '/conversations')
+  view.rerender(tree(false))
+  expect(screen.queryByTestId('page-favorite')).toBeNull()
+})

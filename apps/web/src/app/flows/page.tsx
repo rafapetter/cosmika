@@ -286,9 +286,11 @@ export default function FlowsPage() {
                     <Tag color={f.status === 'PUBLISHED' ? 'green' : 'gray'}>
                       {statusLabel(f.status)}
                     </Tag>
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      {f.hasPublished ? t('flows.has_published') : t('flows.draft_only')}
-                    </span>
+                    {/* A draft over a version that is live: say so. The tag
+                        alone already tells "draft" and "published" apart. */}
+                    {f.status !== 'PUBLISHED' && f.hasPublished ? (
+                      <span className="ml-2 text-xs text-muted-foreground">{t('flows.live_version')}</span>
+                    ) : null}
                   </td>
                   <td className="tabular-nums" data-testid={`flow-steps-${f.id}`}>
                     {f.stepCount}
@@ -310,13 +312,15 @@ export default function FlowsPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onSelect={() => setToPublish(f)}
-                          disabled={busyId === f.id}
-                          data-testid={`flow-publish-${f.id}`}
-                        >
-                          {t('flows.publish')}
-                        </DropdownMenuItem>
+                        {f.status === 'PUBLISHED' ? null : (
+                          <DropdownMenuItem
+                            onSelect={() => setToPublish(f)}
+                            disabled={busyId === f.id}
+                            data-testid={`flow-publish-${f.id}`}
+                          >
+                            {t('flows.publish')}
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem
                           onSelect={() => setToDelete(f)}
                           disabled={busyId === f.id}
@@ -336,8 +340,10 @@ export default function FlowsPage() {
 
       <ConfirmDialog
         open={bulk !== null}
-        title={bulk === 'delete' ? t('flows.delete_title') : t('flows.publish_title')}
-        body={t('flows.bulk_publish_body', { names: chosen.map((f) => f.name).join(', ') })}
+        title={bulk === 'delete' ? t('flows.bulk_delete_title') : t('flows.bulk_publish_title')}
+        body={t(bulk === 'delete' ? 'flows.bulk_delete_body' : 'flows.bulk_publish_body', {
+          names: chosen.map((f) => f.name).join(', '),
+        })}
         confirmLabel={bulk === 'delete' ? t('common.delete') : t('flows.publish')}
         destructive={bulk === 'delete'}
         onCancel={() => setBulk(null)}

@@ -10,6 +10,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
   Skeleton,
 } from '@cosmika/ui'
@@ -709,7 +710,9 @@ export default function ConversationDetailPage() {
             <span className="shrink-0 type-record tabular-nums text-muted-foreground">
               #{conversation.displayId}
             </span>
-            <h1 className="min-w-0 truncate type-record font-medium" data-testid="conversation-title">
+            {/* The contact's name is what the header is for: it keeps at
+                least 96px and the protocol gives way first. */}
+            <h1 className="min-w-24 truncate type-record font-medium" data-testid="conversation-title">
               <RecordChip
                 name={name}
                 shape="round"
@@ -720,7 +723,9 @@ export default function ConversationDetailPage() {
             <span className="hidden min-w-0 truncate type-record text-muted-foreground md:inline">
               {conversation.inbox?.name ?? ''}
             </span>
-            <ProtocolBadge conversationId={conversation.id} protocol={conversation.protocol} />
+            <span className="hidden min-w-0 overflow-hidden sm:flex">
+              <ProtocolBadge conversationId={conversation.id} protocol={conversation.protocol} />
+            </span>
           </div>
           <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
             {conversation.forwardedFrom ? (
@@ -791,6 +796,11 @@ export default function ConversationDetailPage() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {conversation.protocol ? (
+                  <DropdownMenuLabel className="font-mono text-xs font-normal text-muted-foreground" data-testid="header-mobile-protocol">
+                    {t('protocol.label')} {conversation.protocol}
+                  </DropdownMenuLabel>
+                ) : null}
                 {meAssigned ? null : (
                   <DropdownMenuItem onSelect={() => void onAssignToMe()}>
                     <UserRound className="size-3.5" />

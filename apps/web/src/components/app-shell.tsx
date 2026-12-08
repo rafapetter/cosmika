@@ -192,7 +192,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                className="flex w-full items-center gap-2 border-b border-border px-3 py-3 text-left hover:bg-subtle/50 focus-visible:outline-none focus-visible:bg-subtle/80"
+                className="flex w-full items-center gap-2 border-b border-border px-3 py-3 text-left hover:bg-subtle/50 focus-visible:outline-none focus-visible:bg-subtle/80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 data-testid="account-switcher"
               >
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">
@@ -304,7 +304,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <DropdownMenuTrigger asChild>
               <button
                 className={cn(
-                  'flex items-center gap-2 rounded-md p-1 hover:bg-subtle/70 focus-visible:outline-none focus-visible:bg-subtle',
+                  'flex items-center gap-2 rounded-md p-1 hover:bg-subtle/70 focus-visible:outline-none focus-visible:bg-subtle focus-visible:ring-2 focus-visible:ring-ring',
                   collapsed ? '' : 'ml-auto',
                 )}
                 data-testid="user-menu"

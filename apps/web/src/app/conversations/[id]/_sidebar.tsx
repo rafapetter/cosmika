@@ -1460,6 +1460,7 @@ function NotesSection({ contactId }: { contactId: string }) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder={t('conversations.notes_placeholder')}
+          aria-label={t('conversations.notes_title')}
           rows={2}
           data-testid="note-input"
           className="flex-1 resize-none rounded border border-border bg-background px-1.5 py-1 type-2xs"
@@ -1469,6 +1470,7 @@ function NotesSection({ contactId }: { contactId: string }) {
           className="h-auto"
           onClick={add}
           disabled={busy || !draft.trim()}
+          aria-label={t('conversations.notes_add')}
           data-testid="note-add"
         >
           <Plus className="h-3 w-3" />

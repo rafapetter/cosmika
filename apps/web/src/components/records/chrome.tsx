@@ -33,11 +33,18 @@ export function RecordTitleBar({
   icon: Icon,
   title,
   favoriteLabel,
+  favoriteHref,
+  favorite = true,
   children,
 }: {
   icon: React.ComponentType<{ className?: string }>
   title: React.ReactNode
   favoriteLabel?: string
+  /** The address the star keeps, when the bar belongs to another page than
+   * the one open (a list pane beside an open record). Defaults to the page. */
+  favoriteHref?: string
+  /** No star: a page that is not worth coming back to, such as a create form. */
+  favorite?: boolean
   children?: React.ReactNode
 }) {
   return (
@@ -46,7 +53,7 @@ export function RecordTitleBar({
         <Icon className="size-4 shrink-0 text-muted-foreground" />
         <span className="truncate">{title}</span>
       </h1>
-      <div className="flex shrink-0 items-center gap-2"><FavoriteButton title={favoriteLabel ?? title} />{children}</div>
+      <div className="flex shrink-0 items-center gap-2">{favorite ? <FavoriteButton title={favoriteLabel ?? title} href={favoriteHref} /> : null}{children}</div>
     </header>
   )
 }
@@ -218,7 +225,7 @@ export function SidePanel({
           <Button
             variant="ghost"
             size="sm"
-            className="size-8 rounded-lg p-0 text-muted-foreground hover:bg-foreground/[0.04] sm:size-6"
+            className="size-11 rounded-lg p-0 text-muted-foreground hover:bg-foreground/[0.04] sm:size-6"
             aria-label={closeLabel}
             onClick={onClose}
             data-testid={closeTestId}
@@ -335,7 +342,7 @@ export function FieldRow({
   }
 
   return (
-    <div className="flex min-h-10 items-center gap-1 sm:min-h-7">
+    <div className="flex min-h-11 items-center gap-1 sm:min-h-7">
       <span className="flex w-field shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
         {Icon ? <Icon className="size-3.5 shrink-0" /> : null}
         <span className="truncate">{label}</span>
@@ -348,7 +355,7 @@ export function FieldRow({
           aria-label={label}
           data-testid={testId ? `${testId}-input` : undefined}
           // 16px below sm, so iOS does not zoom the page when the field opens.
-          className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-1.5 text-base shadow-sm outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary sm:h-6 sm:type-record"
+          className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-1.5 text-base shadow-sm outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary sm:h-6 sm:type-record"
           onFocus={(e) => {
             // Typing over a field leaves the caret after the typed character.
             if (seed !== null) e.currentTarget.setSelectionRange(seed.length, seed.length)
@@ -395,7 +402,7 @@ export function FieldRow({
             setEditing(true)
           }}
           data-testid={testId}
-          className="min-h-10 min-w-0 flex-1 truncate rounded-lg px-1.5 text-left type-record hover:bg-foreground/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:hover:bg-transparent sm:min-h-6"
+          className="min-h-11 min-w-0 flex-1 truncate rounded-lg px-1.5 text-left type-record hover:bg-foreground/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:hover:bg-transparent sm:min-h-6"
         >
           {shown ?? empty}
         </button>

@@ -76,7 +76,7 @@ export function ToastRegion({
             type="button"
             onClick={onDismiss}
             aria-label={dismissLabel}
-            className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/[0.04] sm:size-6"
+            className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/[0.04] sm:size-6"
           >
             <X className="size-3.5" />
           </button>

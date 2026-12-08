@@ -129,7 +129,7 @@ export function NotificationsBell() {
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
             <button
-              className="relative inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-subtle/70 hover:text-foreground focus-visible:outline-none focus-visible:bg-subtle"
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-subtle/70 hover:text-foreground focus-visible:outline-none focus-visible:bg-subtle focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={t('notifications.title')}
               data-testid="notifications-bell"
             >
