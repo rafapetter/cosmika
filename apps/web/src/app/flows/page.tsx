@@ -276,7 +276,7 @@ export default function FlowsPage() {
                     <Link
                       href={{ pathname: `/flows/${f.id}` }}
                       data-testid={`flow-link-${f.id}`}
-                      className="inline-flex items-center gap-1 hover:bg-foreground/[0.04]"
+                      className="inline-flex items-center gap-1 hover:bg-foreground/[0.04] max-md:after:absolute max-md:after:inset-0"
                     >
                       <Share2 className="size-3.5 text-muted-foreground" />
                       <RecordChip name={f.name} />

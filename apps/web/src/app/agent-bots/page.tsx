@@ -134,7 +134,7 @@ export default function AgentBotsListPage() {
                       <Link
                         href={`/agent-bots/${bot.id}`}
                         data-testid={`bot-${bot.id}`}
-                        className="inline-flex items-center gap-1 hover:bg-foreground/[0.04]"
+                        className="inline-flex items-center gap-1 hover:bg-foreground/[0.04] max-md:after:absolute max-md:after:inset-0"
                       >
                         <Bot className="size-3.5 text-muted-foreground" />
                         <RecordChip name={bot.name} />

@@ -591,7 +591,7 @@ export function ConversationListPane({
       </ViewBar>
 
       <form
-        className="flex h-8 shrink-0 items-center gap-2 border-b border-border px-3 max-sm:h-10"
+        className="flex h-8 shrink-0 items-center gap-2 border-b border-border px-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring max-sm:h-10"
         role="search"
         onSubmit={(e) => {
           e.preventDefault()

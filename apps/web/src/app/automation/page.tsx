@@ -143,7 +143,12 @@ export default function AutomationListPage() {
               {rules.map((rule) => (
                 <tr key={rule.id} className="group">
                   <td className="sticky left-0 z-10 bg-background">
-                    <Link href={`/automation/${rule.id}`} data-testid={`rule-${rule.id}`}>
+                    {/* Below md the whole name cell answers the tap (the sticky cell is the box). */}
+                    <Link
+                      href={`/automation/${rule.id}`}
+                      data-testid={`rule-${rule.id}`}
+                      className="max-md:after:absolute max-md:after:inset-0"
+                    >
                       <RecordChip name={rule.name} />
                     </Link>
                   </td>
