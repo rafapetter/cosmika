@@ -3,17 +3,20 @@
 import * as React from 'react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Inbox, MessageSquare, Search, Settings, Users } from 'lucide-react'
+import { BookOpen, Inbox, MessageSquare, Search, Settings, Users } from 'lucide-react'
 import { cn } from '@cosmika/ui'
 
 import { useStoredSession } from '../lib/session-store'
 
-// Short labels: the tab bar is five 10px columns on a phone.
+import { openCommandMenu } from './command-menu'
+
+// Short labels: the tab bar is six 10px columns on a phone, the last one
+// opening the command menu.
 const ITEMS = [
   { id: 'inbox', href: '/inbox', labelKey: 'shell.mobile_inbox', icon: Inbox },
   { id: 'chats', href: '/conversations', labelKey: 'shell.mobile_chats', icon: MessageSquare },
   { id: 'contacts', href: '/contacts', labelKey: 'shell.mobile_contacts', icon: Users },
-  { id: 'kb', href: '/knowledge-base', labelKey: 'shell.mobile_kb', icon: Search },
+  { id: 'kb', href: '/knowledge-base', labelKey: 'shell.mobile_kb', icon: BookOpen },
   { id: 'settings', href: '/settings/profile', labelKey: 'shell.mobile_settings', icon: Settings },
 ]
 
@@ -48,6 +51,16 @@ export function MobileNav() {
           </a>
         )
       })}
+      <button
+        type="button"
+        onClick={openCommandMenu}
+        aria-label={t('recordUi.search')}
+        className="flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] text-muted-foreground"
+        data-testid="mobile-nav-search"
+      >
+        <Search className="h-5 w-5" />
+        <span>{t('recordUi.search_short')}</span>
+      </button>
     </nav>
   )
 }

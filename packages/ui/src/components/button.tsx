@@ -26,6 +26,9 @@ const buttonVariants = cva(
       },
       size: {
         default: 'h-9 px-3.5',
+        // Record screens: the 24px control of a title bar or view bar.
+        // `type-record` comes from the app's Tailwind config.
+        xs: 'h-6 rounded-lg px-2 type-record',
         sm: 'h-8 px-3 text-xs',
         lg: 'h-10 px-5',
         icon: 'h-9 w-9',

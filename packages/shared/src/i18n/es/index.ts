@@ -1,4 +1,5 @@
 // es — Spanish translations
+import { recordUi } from '../record-ui-es'
 
 export default {
   common: {
@@ -2236,4 +2237,6 @@ export default {
       assistant: 'Asistente',
     },
   },
+  // Record screens (tables, view bars, command menu, favorites).
+  recordUi,
 } as const

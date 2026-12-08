@@ -1,0 +1,76 @@
+/*
+ * Tokens the record screens need (tables, tags, view bars) that the shared
+ * sheet in @cosmika/ui does not have.
+ *
+ * Tag colors: a pale fill and darker text of the same hue. The pairs follow
+ * Twenty's (twenty-ui, MIT): fill at the third step of the hue, text at the
+ * eleventh. Sky, yellow, orange, green and turquoise have the text one step
+ * darker than theirs, to clear 4.5:1 on the fill.
+ */
+/*
+ * Primary blue, light theme. The sheet's 214 100% 53% (#0F77FF) gives 4.12:1
+ * against the white of a primary button's text, under the 4.5:1 AA asks for
+ * small text. Same hue and saturation at 46% lightness is #0066EB: 5.12:1
+ * against white, and still 4.71:1 as text on the 6% tint of an active view
+ * bar button. The dark theme keeps the sheet's value (the `:not(.dark)` leaves
+ * it alone).
+ */
+:root:not(.dark) {
+  --primary: 214 100% 46%;
+}
+
+:root {
+  --tag-gray-bg: #f4f4f4;
+  --tag-gray-fg: #666666;
+  --tag-sky-bg: #e1f6fd;
+  --tag-sky-fg: #006a91;
+  --tag-blue-bg: #edf2fe;
+  --tag-blue-fg: #3a5bc7;
+  --tag-purple-bg: #f7edfd;
+  --tag-purple-fg: #8145b5;
+  --tag-pink-bg: #fee9f6;
+  --tag-pink-fg: #c2298a;
+  --tag-red-bg: #feebec;
+  --tag-red-fg: #ce2c31;
+  --tag-orange-bg: #ffefd6;
+  --tag-orange-fg: #b84300;
+  --tag-yellow-bg: #fff7c2;
+  --tag-yellow-fg: #8f5a00;
+  --tag-green-bg: #e6f6eb;
+  --tag-green-fg: #00713f;
+  --tag-turquoise-bg: #e0f8f3;
+  --tag-turquoise-fg: #00735f;
+}
+
+.dark {
+  --tag-gray-bg: #222222;
+  --tag-gray-fg: #b3b3b3;
+  --tag-sky-bg: #0d2a3a;
+  --tag-sky-fg: #75c7f0;
+  --tag-blue-bg: #182449;
+  --tag-blue-fg: #9db1ff;
+  --tag-purple-bg: #2d1b3d;
+  --tag-purple-fg: #d19dff;
+  --tag-pink-bg: #3a1630;
+  --tag-pink-fg: #ff8dcc;
+  --tag-red-bg: #3b1219;
+  --tag-red-fg: #ff8a88;
+  --tag-orange-bg: #331e0b;
+  --tag-orange-fg: #ff9b52;
+  --tag-yellow-bg: #302008;
+  --tag-yellow-fg: #f5c542;
+  --tag-green-bg: #132d21;
+  --tag-green-fg: #3dd68c;
+  --tag-turquoise-bg: #0d2d2a;
+  --tag-turquoise-fg: #4ccce6;
+}
+
+/*
+ * Error text in the dark theme. The sheet's destructive red on the dark
+ * surface reads at 3.3:1, below the 4.5:1 a form error needs. The red of
+ * the tags reads at 7.5:1. Only the text color changes: destructive buttons
+ * keep their fill.
+ */
+.dark .text-destructive {
+  color: var(--tag-red-fg);
+}

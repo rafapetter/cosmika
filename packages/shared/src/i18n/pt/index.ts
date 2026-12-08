@@ -1,5 +1,6 @@
 // pt-BR — Portuguese (Brazil) translations
 // Keep keys flat and predictable. Group by domain.
+import { recordUi } from '../record-ui-pt'
 
 export default {
   common: {
@@ -2243,4 +2244,6 @@ export default {
       assistant: 'Assistente',
     },
   },
+  // Record screens (tables, view bars, command menu, favorites).
+  recordUi,
 } as const
