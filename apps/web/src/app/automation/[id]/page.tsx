@@ -8,11 +8,17 @@ import type {
   AutomationDryRunResult,
   AutomationRuleDTO,
 } from '@cosmika/shared'
-import { Button } from '@cosmika/ui'
+import { Button, Input } from '@cosmika/ui'
+import { Workflow } from 'lucide-react'
+
+import { RecordPage, RecordTitleBar } from '../../../components/records/chrome'
+import { RecordFormBody } from '../../../components/records/form'
+import { TableSkeleton } from '../../../components/records/table'
 
 import { ApiError, api } from '../../../lib/api'
 import { apiErrorText } from '../../../lib/api-error'
 import { useStoredSession } from '../../../lib/session-store'
+import { ConfirmDialog } from '../../../components/records/confirm-dialog'
 import { RuleForm } from '../_form'
 
 export default function EditAutomationRulePage() {
@@ -24,6 +30,7 @@ export default function EditAutomationRulePage() {
   const [rule, setRule] = useState<AutomationRuleDTO | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [convoId, setConvoId] = useState('')
   const [dry, setDry] = useState<AutomationDryRunResult | null>(null)
   const [dryError, setDryError] = useState<string | null>(null)
@@ -51,27 +58,47 @@ export default function EditAutomationRulePage() {
 
   if (!ready || !session || !rule) {
     return (
-      <main className="container flex min-h-screen items-center justify-center">
-        <p className="text-muted-foreground text-sm">{t('common.loading')}</p>
-      </main>
+      <RecordPage>
+        {error ? (
+          <div className="space-y-2 px-3 py-3" role="alert">
+            <p className="text-sm text-destructive">{error}</p>
+            <Link href="/automation" className="text-sm text-muted-foreground hover:underline">
+              ← {t('automation.back_to_list')}
+            </Link>
+          </div>
+        ) : (
+          <TableSkeleton />
+        )}
+      </RecordPage>
     )
   }
 
-  return (
-    <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-5xl p-8 space-y-6">
-      <header>
-        <Link
-          href="/automation"
-          className="text-sm text-muted-foreground hover:underline"
-        >
-          ← {t('automation.back_to_list')}
-        </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">
-          {t('automation.edit_title')}
-        </h1>
-      </header>
+  async function doDelete() {
+    if (!session || !rule) return
+    setConfirmDelete(false)
+    try {
+      await api.deleteAutomationRule(session.session.token, session.account.id, rule.id)
+      router.replace('/automation')
+    } catch {
+      setError(t('auth.generic_error'))
+    }
+  }
 
+  return (
+    <RecordPage>
+      <RecordTitleBar
+        icon={Workflow}
+        title={
+          <>
+            <Link href="/automation" className="text-muted-foreground hover:underline">
+              {t('automation.title')}
+            </Link>{' '}
+            / {rule.name}
+          </>
+        }
+        favoriteLabel={rule.name}
+      />
+      <RecordFormBody>
       {error ? (
         <p className="text-sm text-destructive" role="alert">
           {error}
@@ -102,42 +129,33 @@ export default function EditAutomationRulePage() {
             setSubmitting(false)
           }
         }}
-        onDelete={async () => {
-          if (!confirm(t('automation.confirm_delete'))) return
-          try {
-            await api.deleteAutomationRule(
-              session.session.token,
-              session.account.id,
-              rule.id,
-            )
-            router.replace('/automation')
-          } catch {
-            setError(t('auth.generic_error'))
-          }
-        }}
+        onDelete={() => setConfirmDelete(true)}
       />
 
       <section
-        className="rounded-lg border border-border bg-card p-4 space-y-3"
+        className="max-w-3xl space-y-3 py-3"
         data-testid="dry-run"
       >
-        <h2 className="font-semibold text-sm">
+        <h2 className="text-xs font-medium text-muted-foreground">
           {t('automation.dry_run_title')}
         </h2>
         <p className="text-xs text-muted-foreground">
           {t('automation.dry_run_help')}
         </p>
         <div className="flex gap-2">
-          <input
+          <Input
             value={convoId}
             onChange={(e) => setConvoId(e.target.value)}
-            className="flex-1 rounded border border-border bg-background px-2 py-1 text-sm"
+            aria-label={t('automation.dry_run_title')}
+            className="flex-1 max-sm:min-h-10"
             placeholder="cmp_..."
             data-testid="dry-run-id"
           />
           <Button
             type="button"
             variant="outline"
+            size="xs"
+            className="max-sm:min-h-10"
             onClick={async () => {
               setDry(null)
               setDryError(null)
@@ -169,7 +187,7 @@ export default function EditAutomationRulePage() {
             <p
               className={
                 dry.matched
-                  ? 'text-emerald-600 font-medium'
+                  ? 'font-medium text-success'
                   : 'text-muted-foreground'
               }
               data-testid="dry-run-result"
@@ -190,7 +208,18 @@ export default function EditAutomationRulePage() {
           </div>
         ) : null}
       </section>
-    </div>
-      </main>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title={t('automation.delete')}
+        body={t('automation.confirm_delete')}
+        confirmLabel={t('automation.delete')}
+        destructive
+        onConfirm={() => void doDelete()}
+        onCancel={() => setConfirmDelete(false)}
+        testId="delete-rule-confirm"
+      />
+      </RecordFormBody>
+    </RecordPage>
   )
 }

@@ -226,7 +226,7 @@ export function SidePanel({
             <X className="size-4" />
           </Button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        <div className="relative min-h-0 flex-1 overflow-y-auto">{children}</div>
         {footer ? <div className="shrink-0 border-t border-border p-3">{footer}</div> : null}
       </aside>
     </>

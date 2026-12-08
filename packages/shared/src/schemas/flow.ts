@@ -181,6 +181,8 @@ export const FlowPublishResultDTO = z.object({
 export type FlowPublishResultDTO = z.infer<typeof FlowPublishResultDTO>
 
 export const FlowSummaryDTO = z.object({
+  /** Blocks across every group of the draft definition: the executable steps. */
+  stepCount: z.number().int().nonnegative(),
   id: z.string(),
   name: z.string(),
   status: FlowStatus,

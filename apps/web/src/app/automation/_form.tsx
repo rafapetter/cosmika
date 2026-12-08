@@ -24,6 +24,8 @@ import {
   SelectValue,
 } from '@cosmika/ui'
 
+import { recordFormRow } from '../../components/records/form'
+
 const TRIGGERS: AutomationTriggerEvent[] = [
   'CONVERSATION_CREATED',
   'MESSAGE_CREATED',
@@ -134,44 +136,52 @@ export function RuleForm({
     })
   }
 
+  const ctl = 'max-sm:min-h-10'
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="space-y-3 rounded-lg border border-border bg-card p-4">
-        <FormField label={t('automation.name')} htmlFor="rule-name" required>
-          <Input
-            id="rule-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            data-testid="rule-name"
-          />
-        </FormField>
-        <FormField label={t('automation.description')} htmlFor="rule-description">
-          <Input
-            id="rule-description"
-            value={description ?? ''}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </FormField>
-        <FormField label={t('automation.trigger')} htmlFor="rule-trigger">
-          <Select
-            value={triggerEvent}
-            onValueChange={(v) => setTriggerEvent(v as AutomationTriggerEvent)}
-          >
-            <SelectTrigger id="rule-trigger" data-testid="rule-trigger">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {TRIGGERS.map((tr) => (
-                <SelectItem key={tr} value={tr}>
-                  {t(`automation.trigger_${tr}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </FormField>
-        <div className="flex gap-4 text-sm">
-          <label className="flex items-center gap-2">
+    <form onSubmit={handleSubmit} className="max-w-3xl" data-testid="rule-form">
+      <div className={recordFormRow}>
+        <label htmlFor="rule-name">{t('automation.name')} *</label>
+        <Input
+          id="rule-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+          className={ctl}
+          data-testid="rule-name"
+        />
+      </div>
+      <div className={recordFormRow}>
+        <label htmlFor="rule-description">{t('automation.description')}</label>
+        <Input
+          id="rule-description"
+          value={description ?? ''}
+          onChange={(e) => setDescription(e.target.value)}
+          className={ctl}
+        />
+      </div>
+      <div className={recordFormRow}>
+        <label htmlFor="rule-trigger">{t('automation.trigger')}</label>
+        <Select
+          value={triggerEvent}
+          onValueChange={(v) => setTriggerEvent(v as AutomationTriggerEvent)}
+        >
+          <SelectTrigger id="rule-trigger" className={ctl} data-testid="rule-trigger">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {TRIGGERS.map((tr) => (
+              <SelectItem key={tr} value={tr}>
+                {t(`automation.trigger_${tr}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className={recordFormRow}>
+        <span className="pt-1.5 text-xs text-muted-foreground">{t('recordUi.status')}</span>
+        <div className="space-y-2">
+          <label className="flex min-h-6 items-center gap-2 max-sm:min-h-10">
             <Checkbox
               checked={isActive}
               onCheckedChange={(v) => setIsActive(v === true)}
@@ -179,20 +189,23 @@ export function RuleForm({
             />
             {t('automation.is_active')}
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex min-h-6 items-center gap-2 max-sm:min-h-10">
             <Checkbox checked={runOnce} onCheckedChange={(v) => setRunOnce(v === true)} />
             {t('automation.run_once')}
           </label>
         </div>
       </div>
 
-      <div className="space-y-3 rounded-lg border border-border bg-card p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-sm">{t('automation.conditions')}</h2>
+      <section className="border-b border-border py-3" aria-labelledby="rule-conditions-title">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 id="rule-conditions-title" className="text-xs font-medium text-muted-foreground">
+            {t('automation.conditions')}
+          </h2>
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size="xs"
+            className="max-sm:min-h-10"
             onClick={addCondition}
             data-testid="add-condition"
           >
@@ -200,79 +213,85 @@ export function RuleForm({
           </Button>
         </div>
         {conditions.length === 0 ? (
-          <p className="text-xs text-muted-foreground">-</p>
+          <p className="text-xs text-muted-foreground">—</p>
         ) : (
-          conditions.map((cond, i) => (
-            <div
-              key={i}
-              className="flex flex-wrap items-end gap-2 rounded border border-border p-2"
-              data-testid={`condition-${i}`}
-            >
-              <Select
-                value={cond.field}
-                onValueChange={(v) =>
-                  updateCondition(i, { field: v as AutomationConditionField })
-                }
+          <div className="space-y-2">
+            {conditions.map((cond, i) => (
+              <div
+                key={i}
+                className="flex flex-wrap items-center gap-2 rounded-md border border-border p-2"
+                data-testid={`condition-${i}`}
               >
-                <SelectTrigger className="h-8 w-40 text-sm" aria-label={t('automation.field')}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {FIELDS.map((f) => (
-                    <SelectItem key={f} value={f}>
-                      {t(`automation.field_${f}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
-                value={cond.op}
-                onValueChange={(v) => updateCondition(i, { op: v as AutomationConditionOp })}
-              >
-                <SelectTrigger className="h-8 w-36 text-sm" aria-label={t('automation.op')}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {OPS.map((o) => (
-                    <SelectItem key={o} value={o}>
-                      {t(`automation.op_${o}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Input
-                aria-label={t('automation.value')}
-                value={
-                  typeof cond.value === 'string'
-                    ? cond.value
-                    : Array.isArray(cond.value)
-                      ? cond.value.join(',')
-                      : String(cond.value ?? '')
-                }
-                onChange={(e) => updateCondition(i, { value: e.target.value })}
-                className="h-8 flex-1 text-sm"
-                placeholder={t('automation.value')}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => removeCondition(i)}
-              >
-                {t('automation.remove')}
-              </Button>
-            </div>
-          ))
+                <Select
+                  value={cond.field}
+                  onValueChange={(v) =>
+                    updateCondition(i, { field: v as AutomationConditionField })
+                  }
+                >
+                  <SelectTrigger className={`w-44 ${ctl}`} aria-label={t('automation.field')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FIELDS.map((f) => (
+                      <SelectItem key={f} value={f}>
+                        {t(`automation.field_${f}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={cond.op}
+                  onValueChange={(v) => updateCondition(i, { op: v as AutomationConditionOp })}
+                >
+                  <SelectTrigger className={`w-36 ${ctl}`} aria-label={t('automation.op')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {OPS.map((o) => (
+                      <SelectItem key={o} value={o}>
+                        {t(`automation.op_${o}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Input
+                  aria-label={t('automation.value')}
+                  value={
+                    typeof cond.value === 'string'
+                      ? cond.value
+                      : Array.isArray(cond.value)
+                        ? cond.value.join(',')
+                        : String(cond.value ?? '')
+                  }
+                  onChange={(e) => updateCondition(i, { value: e.target.value })}
+                  className={`min-w-40 flex-1 ${ctl}`}
+                  placeholder={t('automation.value')}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  className="max-sm:min-h-10"
+                  onClick={() => removeCondition(i)}
+                >
+                  {t('automation.remove')}
+                </Button>
+              </div>
+            ))}
+          </div>
         )}
-      </div>
+      </section>
 
-      <div className="space-y-3 rounded-lg border border-border bg-card p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-sm">{t('automation.actions')}</h2>
+      <section className="border-b border-border py-3" aria-labelledby="rule-actions-title">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 id="rule-actions-title" className="text-xs font-medium text-muted-foreground">
+            {t('automation.actions')}
+          </h2>
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size="xs"
+            className="max-sm:min-h-10"
             onClick={addAction}
             data-testid="add-action"
           >
@@ -280,70 +299,83 @@ export function RuleForm({
           </Button>
         </div>
         {actions.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            {t('automation.no_actions_yet')}
-          </p>
+          <p className="text-xs text-muted-foreground">{t('automation.no_actions_yet')}</p>
         ) : (
-          actions.map((act, i) => (
-            <div
-              key={i}
-              className="flex flex-wrap items-end gap-2 rounded border border-border p-2"
-              data-testid={`action-${i}`}
-            >
-              <Select
-                value={act.kind}
-                onValueChange={(v) => updateAction(i, { kind: v as AutomationActionKind })}
+          <div className="space-y-2">
+            {actions.map((act, i) => (
+              <div
+                key={i}
+                className="flex flex-wrap items-center gap-2 rounded-md border border-border p-2"
+                data-testid={`action-${i}`}
               >
-                <SelectTrigger className="h-8 w-44 text-sm" aria-label={t('automation.kind')}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {KINDS.map((k) => (
-                    <SelectItem key={k} value={k}>
-                      {t(`automation.kind_${k}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Input
-                value={act.value}
-                onChange={(e) => updateAction(i, { value: e.target.value })}
-                className="h-8 flex-1 text-sm"
-                placeholder={t('automation.value')}
-                aria-label={t('automation.value')}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => removeAction(i)}
-              >
-                {t('automation.remove')}
-              </Button>
-              {act.kind === 'SEND_REPLY' ? (
-                <p className="w-full text-xs text-muted-foreground" data-testid={`action-${i}-send-reply-hint`}>
-                  {t('automation.send_reply_hint')}
-                </p>
-              ) : null}
-            </div>
-          ))
+                <Select
+                  value={act.kind}
+                  onValueChange={(v) => updateAction(i, { kind: v as AutomationActionKind })}
+                >
+                  <SelectTrigger className={`w-48 ${ctl}`} aria-label={t('automation.kind')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {KINDS.map((k) => (
+                      <SelectItem key={k} value={k}>
+                        {t(`automation.kind_${k}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Input
+                  value={act.value}
+                  onChange={(e) => updateAction(i, { value: e.target.value })}
+                  className={`min-w-40 flex-1 ${ctl}`}
+                  placeholder={t('automation.value')}
+                  aria-label={t('automation.value')}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  className="max-sm:min-h-10"
+                  onClick={() => removeAction(i)}
+                >
+                  {t('automation.remove')}
+                </Button>
+                {act.kind === 'SEND_REPLY' ? (
+                  <p
+                    className="w-full text-xs text-muted-foreground"
+                    data-testid={`action-${i}-send-reply-hint`}
+                  >
+                    {t('automation.send_reply_hint')}
+                  </p>
+                ) : null}
+              </div>
+            ))}
+          </div>
         )}
-      </div>
+      </section>
 
       {error ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="pt-3 text-sm text-destructive" role="alert">
           {error}
         </p>
       ) : null}
 
-      <div className="flex items-center justify-between gap-3">
-        <Button type="submit" disabled={submitting} data-testid="save-rule">
+      <div className="flex items-center justify-between gap-3 py-4">
+        <Button
+          type="submit"
+          variant="primary"
+          size="xs"
+          className="max-sm:min-h-10"
+          disabled={submitting}
+          data-testid="save-rule"
+        >
           {t('automation.save_changes')}
         </Button>
         {onDelete ? (
           <Button
             type="button"
             variant="outline"
+            size="xs"
+            className="max-sm:min-h-10"
             onClick={onDelete}
             data-testid="delete-rule"
           >

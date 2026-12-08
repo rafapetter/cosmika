@@ -4,7 +4,7 @@ import * as React from 'react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   Badge,
   Button,
@@ -20,7 +20,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
   Input,
-  ScrollArea,
   Select,
   SelectContent,
   SelectItem,
@@ -53,6 +52,7 @@ import type {
   AgentToolCallDTO,
   AiAgentSessionDTO,
   ContactDTO,
+  CustomAttributeDTO,
   ContactNoteDTO,
   ConversationDetailDTO,
   ConversationStatus,
@@ -63,8 +63,10 @@ import type {
   TeamDTO,
 } from '@cosmika/shared'
 
+import { SidePanel } from '../../../components/records/chrome'
 import { api } from '../../../lib/api'
 import { apiErrorText } from '../../../lib/api-error'
+import { humanizeAttrKey, humanizeAttrValue } from '../../../lib/attribute-format'
 import { useDateTime, type DateTimeTools } from '../../../lib/format-datetime'
 import { useStoredSession } from '../../../lib/session-store'
 
@@ -95,6 +97,8 @@ export function ConversationSidebar({
   previousConversations,
   accountLabels,
   onToggleLabel,
+  open,
+  onClose,
 }: {
   conversation: ConversationDetailDTO
   /** Where a new conversation with this contact starts; set once this one is closed. */
@@ -121,15 +125,24 @@ export function ConversationSidebar({
   previousConversations: ConversationSummaryDTO[]
   accountLabels: LabelDTO[]
   onToggleLabel: (labelId: string, currentlyApplied: boolean) => Promise<void> | void
+  /** The contact panel is closed until the header chip opens it. */
+  open: boolean
+  onClose: () => void
 }) {
   const t = useTranslations()
   const fmt = useDateTime()
   const contact = conversation.contact
   const hasPendingTools = aiToolCalls.some((c) => c.status === 'PENDING')
+  if (!open) return null
   return (
-    <aside className="hidden w-[340px] shrink-0 border-l border-border bg-surface lg:flex lg:flex-col">
-      <ScrollArea className="flex-1">
-        <div className="space-y-5 p-5">
+    <SidePanel
+      closeTestId="details-close"
+      title={t('conversations.detail_title')}
+      closeLabel={t('conversations.detail_close')}
+      onClose={onClose}
+      data-testid="conversation-sidebar"
+    >
+        <div className="space-y-3 p-3 type-record">
           {/* An action waiting on a human goes first. Buried at the bottom of
               the sidebar, under a contact's whole attribute list, these sat
               unanswered for weeks. */}
@@ -163,7 +176,7 @@ export function ConversationSidebar({
 
           {/* Bot / Human control */}
           <section className="space-y-2">
-            <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <h3 className="text-xs font-medium tracking-normal text-muted-foreground">
               {t('conversations.control_label')}
             </h3>
             <div className="flex items-center gap-2">
@@ -204,7 +217,7 @@ export function ConversationSidebar({
 
           {/* Status */}
           <section className="space-y-2">
-            <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <h3 className="text-xs font-medium tracking-normal text-muted-foreground">
               {t('conversations.sidebar_status')}
             </h3>
             <div className="flex flex-wrap gap-1">
@@ -248,7 +261,7 @@ export function ConversationSidebar({
 
           {/* Priority */}
           <section className="space-y-2">
-            <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <h3 className="text-xs font-medium tracking-normal text-muted-foreground">
               {t('conversations.sidebar_priority')}
             </h3>
             <div className="flex flex-wrap gap-1">
@@ -285,7 +298,7 @@ export function ConversationSidebar({
           {/* Labels */}
           <section className="space-y-2">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-xs font-medium tracking-normal text-muted-foreground">
                 {t('conversations.sidebar_labels')}
               </h3>
               <DropdownMenu>
@@ -361,12 +374,12 @@ export function ConversationSidebar({
           {/* AI summary */}
           {conversation.aiSummary ? (
             <section className="space-y-1.5">
-              <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <h3 className="flex items-center gap-1.5 text-xs font-medium tracking-normal text-muted-foreground">
                 <Sparkles className="h-3 w-3" /> {t('conversations.sidebar_ai_summary')}
                 {conversation.aiSentiment ? (
                   <Badge
                     variant={sentimentVariant(conversation.aiSentiment)}
-                    className="ml-auto text-[10px]"
+                    className="ml-auto type-2xs"
                   >
                     {t(`reports.sentiment_${conversation.aiSentiment.toLowerCase()}` as never)}
                   </Badge>
@@ -396,7 +409,7 @@ export function ConversationSidebar({
           {/* Previous conversations with same contact */}
           {previousConversations.length > 0 ? (
             <section className="space-y-2">
-              <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <h3 className="flex items-center gap-1.5 text-xs font-medium tracking-normal text-muted-foreground">
                 <History className="h-3 w-3" /> {t('conversations.sidebar_previous_conversations')}
               </h3>
               <ul className="space-y-1 text-xs">
@@ -416,7 +429,7 @@ export function ConversationSidebar({
                       </span>
                       <Badge
                         variant={statusBadgeVariant(c.status)}
-                        className="shrink-0 text-[10px]"
+                        className="shrink-0 type-2xs"
                       >
                         {t(`conversation.${c.status.toLowerCase() as 'open' | 'pending' | 'resolved'}`)}
                       </Badge>
@@ -429,7 +442,7 @@ export function ConversationSidebar({
 
           {/* Lifecycle */}
           <section className="space-y-1.5 text-xs">
-            <h3 className="font-medium uppercase tracking-wide text-muted-foreground">
+            <h3 className="font-medium tracking-normal text-muted-foreground">
               {t('conversations.sidebar_lifecycle')}
             </h3>
             <Row label={t('conversations.sidebar_created')} value={formatDateTime(conversation.createdAt, fmt)} />
@@ -453,8 +466,7 @@ export function ConversationSidebar({
             ) : null}
           </section>
         </div>
-      </ScrollArea>
-    </aside>
+    </SidePanel>
   )
 }
 
@@ -579,7 +591,7 @@ function AssignmentSection({
 
   return (
     <section className="space-y-2">
-      <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <h3 className="text-xs font-medium tracking-normal text-muted-foreground">
         {t('conversations.sidebar_assignee')}
       </h3>
 
@@ -958,7 +970,7 @@ function ContactPanel({
           <div className="flex items-center gap-2">
             <p className="text-base font-semibold">{name}</p>
             {blocked ? (
-              <span className="inline-flex items-center gap-0.5 rounded bg-destructive/10 px-1.5 py-0 text-[10px] font-medium uppercase text-destructive">
+              <span className="inline-flex items-center gap-0.5 rounded bg-destructive/10 px-1.5 py-0 type-2xs font-medium text-destructive">
                 <Ban className="h-2.5 w-2.5" /> {t('conversations.blocked_badge')}
               </span>
             ) : null}
@@ -974,7 +986,7 @@ function ContactPanel({
             </p>
           ) : null}
           {c.identifier ? (
-            <p className="flex items-center gap-1 text-[11px] text-muted-foreground/70">
+            <p className="flex items-center gap-1 type-2xs text-muted-foreground/70">
               <UserIcon className="h-3 w-3" /> {c.identifier}
             </p>
           ) : null}
@@ -1044,7 +1056,7 @@ function ContactPanel({
           className="space-y-2 rounded-md border border-border p-2"
           data-testid="merge-panel"
         >
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+          <p className="text-xs tracking-normal text-muted-foreground">
             {t('contacts.merge_title')}
           </p>
           <form
@@ -1067,7 +1079,7 @@ function ContactPanel({
           </form>
           {mergeResults ? (
             mergeResults.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground/60">-</p>
+              <p className="type-2xs text-muted-foreground/60">-</p>
             ) : (
               <div className="max-h-40 space-y-0.5 overflow-y-auto">
                 {mergeResults.map((r) => {
@@ -1158,7 +1170,7 @@ function ActionButton({
       aria-label={label}
       data-testid={testid}
       className={cn(
-        'inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] transition-colors disabled:opacity-50',
+        'inline-flex h-7 items-center gap-1 rounded-md border px-2 type-2xs transition-colors disabled:opacity-50',
         danger
           ? 'border-destructive/30 text-destructive hover:bg-destructive/10'
           : 'border-border text-muted-foreground hover:bg-muted',
@@ -1174,37 +1186,63 @@ function AttributesEditor({
   attributes,
   onSave,
   title,
+  target = 'CONTACT',
 }: {
   attributes: Record<string, unknown>
+  /** Where to look for the names registered in the attribute definitions. */
+  target?: 'CONTACT' | 'CONVERSATION'
   // Persist the new attribute map; returns the saved map.
   onSave: (attrs: Record<string, unknown>) => Promise<Record<string, unknown>>
   title?: string
 }) {
   const t = useTranslations()
+  const locale = useLocale()
   const { session } = useStoredSession()
+  const [editing, setEditing] = React.useState(false)
   const [rows, setRows] = React.useState<Array<{ key: string; value: string }>>(
     () => Object.entries(attributes).map(([k, v]) => ({ key: k, value: String(v) })),
   )
-  const [dirty, setDirty] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     setRows(Object.entries(attributes).map(([k, v]) => ({ key: k, value: String(v) })))
-    setDirty(false)
   }, [attributes])
+
+  const [definitions, setDefinitions] = React.useState<CustomAttributeDTO[]>([])
+  const token = session?.session.token
+  const accountId = session?.account.id
+  React.useEffect(() => {
+    setDefinitions([])
+    if (!token || !accountId) return
+    let active = true
+    api
+      .listCustomAttributes(token, accountId, target)
+      .then((items) => {
+        if (active) setDefinitions(items)
+      })
+      .catch(() => {
+        /* Attributes without a definition keep their readable fallback. */
+      })
+    return () => {
+      active = false
+    }
+  }, [token, accountId, target])
 
   function setRow(i: number, patch: Partial<{ key: string; value: string }>) {
     setRows((rs) => rs.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
-    setDirty(true)
   }
   function addRow() {
+    setEditing(true)
     setRows((rs) => [...rs, { key: '', value: '' }])
-    setDirty(true)
   }
   function removeRow(i: number) {
     setRows((rs) => rs.filter((_, idx) => idx !== i))
-    setDirty(true)
+  }
+  function cancel() {
+    setRows(Object.entries(attributes).map(([k, v]) => ({ key: k, value: String(v) })))
+    setError(null)
+    setEditing(false)
   }
 
   async function save() {
@@ -1218,7 +1256,7 @@ function AttributesEditor({
     }
     try {
       await onSave(obj)
-      setDirty(false)
+      setEditing(false)
     } catch (err) {
       setError(apiErrorText(t, err))
     } finally {
@@ -1226,26 +1264,35 @@ function AttributesEditor({
     }
   }
 
+  const entries = Object.entries(attributes)
+  const quiet =
+    'inline-flex h-8 items-center gap-0.5 rounded px-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground max-sm:h-10'
+
   return (
     <div className="rounded-md border border-border/60 bg-background/60 p-2" data-testid="attributes-editor">
-      <div className="flex items-center justify-between">
-        <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium tracking-normal text-muted-foreground">
           {title ?? t('conversations.sidebar_attributes')}
         </p>
-        <button
-          type="button"
-          onClick={addRow}
-          className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground hover:text-foreground"
-          data-testid="add-attribute"
-        >
-          <Plus className="h-3 w-3" /> {t('conversations.add_attribute')}
-        </button>
+        {editing ? null : (
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={addRow} className={quiet} data-testid="add-attribute">
+              <Plus className="h-3 w-3" /> {t('conversations.add_attribute')}
+            </button>
+            {entries.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className={quiet}
+                data-testid="edit-attributes"
+              >
+                <Pencil className="h-3 w-3" /> {t('conversations.attr_edit')}
+              </button>
+            ) : null}
+          </div>
+        )}
       </div>
-      {rows.length === 0 ? (
-        <p className="mt-1 text-[11px] text-muted-foreground/60">
-          {t('conversations.no_attributes')}
-        </p>
-      ) : (
+      {editing ? (
         <div className="mt-1.5 space-y-1">
           {rows.map((r, i) => (
             <div key={i} className="flex items-center gap-1">
@@ -1253,38 +1300,66 @@ function AttributesEditor({
                 value={r.key}
                 onChange={(e) => setRow(i, { key: e.target.value })}
                 placeholder={t('conversations.attr_key')}
-                className="h-6 w-2/5 px-1 text-[11px]"
+                aria-label={t('conversations.attr_key')}
+                className="h-8 w-2/5 px-1.5 text-base sm:type-2xs"
               />
               <Input
                 value={r.value}
                 onChange={(e) => setRow(i, { value: e.target.value })}
                 placeholder={t('conversations.attr_value')}
-                className="h-6 flex-1 px-1 text-[11px]"
+                aria-label={t('conversations.attr_value')}
+                className="h-8 flex-1 px-1.5 text-base sm:type-2xs"
               />
               <button
                 type="button"
                 onClick={() => removeRow(i)}
-                aria-label={t('common.cancel')}
-                className="text-muted-foreground hover:text-destructive"
+                aria-label={t('conversations.attr_remove')}
+                className="inline-flex size-8 items-center justify-center rounded text-muted-foreground hover:text-destructive max-sm:size-10"
               >
-                <X className="h-3 w-3" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
           ))}
+          <button
+            type="button"
+            onClick={() => setRows((rs) => [...rs, { key: '', value: '' }])}
+            className={quiet}
+          >
+            <Plus className="h-3 w-3" /> {t('conversations.add_attribute')}
+          </button>
+          {error ? (
+            <p className="type-2xs text-destructive" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex gap-1.5 pt-1">
+            <Button size="sm" onClick={save} disabled={busy} data-testid="save-attributes">
+              <Check className="h-3.5 w-3.5" /> {t('common.save')}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={cancel} disabled={busy}>
+              {t('common.cancel')}
+            </Button>
+          </div>
         </div>
+      ) : entries.length === 0 ? (
+        <p className="mt-1 type-2xs text-muted-foreground">{t('conversations.no_attributes')}</p>
+      ) : (
+        <dl className="mt-1.5 space-y-1 text-xs" data-testid="attributes-list">
+          {entries.map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-3">
+              <dt className="shrink-0 text-muted-foreground">
+                {humanizeAttrKey(k, definitions.find((d) => d.key === k)?.label)}
+              </dt>
+              <dd className="min-w-0 break-words text-right">
+                {humanizeAttrValue(v, locale, {
+                  yes: t('common.yes'),
+                  no: t('common.no'),
+                })}
+              </dd>
+            </div>
+          ))}
+        </dl>
       )}
-      {error ? <p className="mt-1 text-[11px] text-destructive">{error}</p> : null}
-      {dirty ? (
-        <Button
-          size="sm"
-          className="mt-2 h-6 w-full text-[11px]"
-          onClick={save}
-          disabled={busy}
-          data-testid="save-attributes"
-        >
-          <Check className="h-3 w-3" /> {t('common.save')}
-        </Button>
-      ) : null}
     </div>
   )
 }
@@ -1305,11 +1380,12 @@ function ConversationAttributes({
 
   return (
     <section className="space-y-2">
-      <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <h3 className="text-xs font-medium tracking-normal text-muted-foreground">
         {t('conversations.conversation_attributes')}
       </h3>
       <AttributesEditor
         attributes={attrs}
+        target="CONVERSATION"
         title={t('conversations.conversation_attributes')}
         onSave={async (next) => {
           if (!session) return next
@@ -1376,7 +1452,7 @@ function NotesSection({ contactId }: { contactId: string }) {
 
   return (
     <div className="rounded-md border border-border/60 bg-background/60 p-2" data-testid="notes-section">
-      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+      <p className="text-xs tracking-normal text-muted-foreground">
         {t('conversations.notes_title')}
       </p>
       <div className="mt-1.5 flex gap-1">
@@ -1386,7 +1462,7 @@ function NotesSection({ contactId }: { contactId: string }) {
           placeholder={t('conversations.notes_placeholder')}
           rows={2}
           data-testid="note-input"
-          className="flex-1 resize-none rounded border border-border bg-background px-1.5 py-1 text-[11px]"
+          className="flex-1 resize-none rounded border border-border bg-background px-1.5 py-1 type-2xs"
         />
         <Button
           size="sm"
@@ -1402,8 +1478,8 @@ function NotesSection({ contactId }: { contactId: string }) {
         <ul className="mt-1.5 space-y-1.5">
           {notes.map((n) => (
             <li key={n.id} className="group rounded bg-muted/40 px-1.5 py-1" data-testid={`note-${n.id}`}>
-              <p className="whitespace-pre-wrap text-[11px]">{n.body}</p>
-              <div className="mt-0.5 flex items-center justify-between text-[9px] text-muted-foreground">
+              <p className="whitespace-pre-wrap type-2xs">{n.body}</p>
+              <div className="mt-0.5 flex items-center justify-between type-2xs text-muted-foreground">
                 <span>
                   {n.authorName ?? '-'} ·{' '}
                   {fmt.date(n.createdAt)}
@@ -1493,7 +1569,7 @@ function ForwardSection({
 
   return (
     <section className="space-y-2 rounded-md border border-border p-3">
-      <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <h3 className="text-xs font-medium tracking-normal text-muted-foreground">
         {t('conversations.forward_title')}
       </h3>
       {forwarded ? (
@@ -1505,7 +1581,7 @@ function ForwardSection({
         <p className="text-xs text-destructive">{error}</p>
       ) : null}
       <label className="flex flex-col gap-1">
-        <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+        <span className="text-xs tracking-normal text-muted-foreground">
           {t('conversations.forward_target_inbox')}
         </span>
         <Select value={targetInboxId} onValueChange={setTargetInboxId}>
@@ -1527,7 +1603,7 @@ function ForwardSection({
         </Select>
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+        <span className="text-xs tracking-normal text-muted-foreground">
           {t('conversations.forward_note_optional')}
         </span>
         <textarea

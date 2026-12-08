@@ -27,4 +27,11 @@ describe('RuleForm: SEND_REPLY', () => {
     render(<RuleForm initial={rule('ADD_TAG')} onSubmit={() => undefined} />)
     expect(screen.queryByTestId('action-0-send-reply-hint')).toBeNull()
   })
+
+  it('lays name, trigger and status out as record form rows', () => {
+    render(<RuleForm initial={rule('ADD_TAG')} onSubmit={() => undefined} />)
+    const row = screen.getByTestId('rule-name').closest('div') as HTMLElement
+    expect(row.className).toContain('sm:grid-cols-record-field')
+    expect(screen.getByLabelText(/automation.name/)).toBe(screen.getByTestId('rule-name'))
+  })
 })

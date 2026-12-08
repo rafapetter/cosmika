@@ -1,6 +1,7 @@
 // The console list must update itself when the account changes under it —
 // new message, new conversation, status flip — without the user refreshing.
 // The realtime handler is throttled: a burst of events costs one reload.
+import userEvent from '@testing-library/user-event'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 
@@ -44,6 +45,9 @@ vi.mock('../../lib/api', () => ({
     listLabels: vi.fn().mockResolvedValue([]),
     listTeams: vi.fn().mockResolvedValue([]),
     listSavedViews: vi.fn().mockResolvedValue([]),
+    listAccountMembers: vi.fn().mockResolvedValue([
+      { id: 'm1', isActive: true, user: { id: 'u2', fullName: 'Ana Souza', email: 'ana@x.test' } },
+    ]),
     createSavedView: vi.fn(),
     deleteSavedView: vi.fn(),
     bulkConversations: vi.fn(),
@@ -59,6 +63,7 @@ vi.mock('../../lib/api', () => ({
 
 const STORED = {
   session: { token: 't' },
+  user: { id: 'u1' },
   account: { id: 'acc1' },
   membership: { role: 'ADMINISTRATOR' },
 }
@@ -101,8 +106,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-async function renderPane() {
-  render(<ConversationListPane />)
+async function renderPane(mode: 'box' | 'table' = 'box') {
+  render(<ConversationListPane mode={mode} />)
   // Flush the initial load without real timers.
   await act(async () => {
     await Promise.resolve()
@@ -168,5 +173,101 @@ describe('ConversationListPane channel label', () => {
       expect(screen.getByTestId('conversation-channel').textContent).toBe('inboxes.channel_instagram'),
     )
     expect(screen.getByText('Atendimento')).toBeTruthy()
+  })
+})
+
+
+describe('ConversationListPane scope', () => {
+  beforeEach(() => vi.useRealTimers())
+
+  it('asks for my conversations when the scope is Mine', async () => {
+    await renderPane()
+    expect(listConversations.mock.calls.at(-1)![2]).toMatchObject({ assigneeId: undefined })
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('scope-switcher'))
+    await user.click(await screen.findByTestId('scope-tab-MINE'))
+    await waitFor(() =>
+      expect(listConversations.mock.calls.at(-1)![2]).toMatchObject({ assigneeId: 'u1' }),
+    )
+  })
+
+  it('keeps only the unassigned ones when the scope is Unassigned', async () => {
+    listConversations.mockResolvedValue({
+      data: [
+        { ...conversation, id: 'cvA', displayId: 1 },
+        { ...conversation, id: 'cvB', displayId: 2, assigneeId: 'u2' },
+      ],
+      nextCursor: null,
+    })
+    await renderPane()
+    await waitFor(() => expect(screen.getByTestId('conv-cvB')).toBeTruthy())
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('scope-switcher'))
+    await user.click(await screen.findByTestId('scope-tab-NONE'))
+    await waitFor(() => expect(screen.queryByTestId('conv-cvB')).toBeNull())
+    expect(screen.getByTestId('conv-cvA')).toBeTruthy()
+  })
+
+  it('filters by status from the view bar menu', async () => {
+    await renderPane()
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('status-filter'))
+    await user.click(await screen.findByTestId('status-tab-OPEN'))
+    await waitFor(() =>
+      expect(listConversations.mock.calls.at(-1)![2]).toMatchObject({ status: 'OPEN' }),
+    )
+  })
+})
+
+describe('ConversationListPane table mode', () => {
+  beforeEach(() => vi.useRealTimers())
+
+  it('lists number, contact, subject, status, assignee, inbox, labels and date', async () => {
+    listInboxes.mockResolvedValueOnce([{ id: 'inb1', name: 'Atendimento', channelType: 'WHATSAPP' }])
+    listConversations.mockResolvedValue({
+      data: [
+        {
+          ...conversation,
+          assigneeId: 'u2',
+          labels: [
+            { id: 'l1', title: 'conversations.priority_urgent', color: '#f00' },
+            { id: 'l2', title: 'vip', color: '#0f0' },
+          ],
+        },
+      ],
+      nextCursor: null,
+    })
+    await renderPane('table')
+    const table = await screen.findByTestId('conversation-table')
+    expect(table.querySelectorAll('thead th')).toHaveLength(8)
+    await waitFor(() => expect(table.textContent).toContain('Ana Souza'))
+    expect(table.textContent).toContain('8442')
+    expect(table.textContent).toContain('Depto TI')
+    expect(table.textContent).toContain('Precisamos de suporte')
+    expect(table.textContent).toContain('Atendimento')
+    expect(table.querySelector('.bg-tag-orange')?.textContent).toBe('conversations.priority_urgent')
+    expect(table.querySelector('.bg-tag-gray')?.textContent).toBe('vip')
+    expect(table.querySelector('col:last-child')?.getAttribute('style')).toContain('9rem')
+  })
+
+  it('opens a conversation by click or Enter', async () => {
+    await renderPane('table')
+    const row = await screen.findByTestId('conv-cv1')
+    ROUTER.push.mockClear()
+    await userEvent.setup().click(row)
+    expect(ROUTER.push).toHaveBeenCalledWith('/conversations/cv1')
+    ROUTER.push.mockClear()
+    row.focus()
+    await userEvent.setup().keyboard('{Enter}')
+    expect(ROUTER.push).toHaveBeenCalledWith('/conversations/cv1')
+  })
+
+  it('reports the mode picked in the view bar', async () => {
+    const onModeChange = vi.fn()
+    render(<ConversationListPane mode="box" onModeChange={onModeChange} />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByTestId('conversation-mode'))
+    await user.click(await screen.findByTestId('conversation-mode-table'))
+    expect(onModeChange).toHaveBeenCalledWith('table')
   })
 })
