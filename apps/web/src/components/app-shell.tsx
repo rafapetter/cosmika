@@ -23,28 +23,14 @@ import {
   initialsOf,
 } from '@cosmika/ui'
 import {
-  Bookmark,
-  Bot,
-  BookOpenCheck,
-  BookOpen,
   Building2,
   ChevronsUpDown,
-  Inbox,
   LogOut,
-  Megaphone,
-  MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
-  PieChart,
   Settings,
-  Share2,
   Sparkles,
-  Tag,
-  Tags,
-  Ticket,
   UserCircle2,
-  Users,
-  Workflow,
 } from 'lucide-react'
 
 import { api, ApiError } from '../lib/api'
@@ -54,51 +40,11 @@ import { clearSession, useStoredSession } from '../lib/session-store'
 import { NotificationsBell } from './notifications-bell'
 import { SlaAlarm } from './sla-alarm'
 import { MobileNav } from './mobile-nav'
+import { NAV } from './nav-items'
+import { GlobalSearch } from './global-search'
+import { CommandMenu } from './command-menu'
+import { FavoriteNav, FavoritesProvider } from './records/favorites'
 import { UsageBanner } from './usage-banner'
-
-type NavKey =
-  | 'inbox'
-  | 'conversations'
-  | 'contacts'
-  | 'channels'
-  | 'agents'
-  | 'teams'
-  | 'reports'
-  | 'automation'
-  | 'flows'
-  | 'canned'
-  | 'broadcasts'
-  | 'labels'
-  | 'knowledge'
-  | 'tickets'
-  | 'assistant'
-
-type NavItem = {
-  key: NavKey
-  href: string
-  icon: React.ComponentType<{ className?: string }>
-  labelKey: string
-  /** Hidden from anyone who couldn't use the page anyway. */
-  adminOnly?: boolean
-}
-
-const NAV: NavItem[] = [
-  { key: 'inbox',         href: '/inbox',         icon: Inbox,         labelKey: 'inbox.title' },
-  { key: 'conversations', href: '/conversations', icon: MessageSquare, labelKey: 'conversations.title' },
-  { key: 'contacts',      href: '/contacts',      icon: Users,         labelKey: 'contacts.title' },
-  { key: 'channels',      href: '/inboxes',       icon: Tag,           labelKey: 'inboxes.title' },
-  { key: 'agents',        href: '/agent-bots',    icon: Bot,           labelKey: 'agentBots.title' },
-  { key: 'flows',         href: '/flows',         icon: Share2,        labelKey: 'flows.title' },
-  { key: 'teams',         href: '/teams',         icon: BookOpenCheck, labelKey: 'teams.title' },
-  { key: 'automation',    href: '/automation',    icon: Workflow,      labelKey: 'automation.title' },
-  { key: 'canned',        href: '/canned-responses', icon: Bookmark,   labelKey: 'cannedResponses.title' },
-  { key: 'broadcasts',    href: '/broadcasts',    icon: Megaphone,     labelKey: 'broadcasts.title' },
-  { key: 'labels',        href: '/labels',        icon: Tags,          labelKey: 'labels.title' },
-  { key: 'knowledge',     href: '/knowledge-base', icon: BookOpen,     labelKey: 'knowledgeBase.title' },
-  { key: 'tickets',       href: '/tickets',       icon: Ticket,        labelKey: 'tickets.title' },
-  { key: 'reports',       href: '/reports',       icon: PieChart,      labelKey: 'reports.title' },
-  { key: 'assistant',     href: '/assistant',     icon: Sparkles,      labelKey: 'assistant.title', adminOnly: true },
-]
 
 const SIDEBAR_KEY = 'cosmika.sidebar-collapsed'
 
@@ -198,7 +144,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!ready || !session) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-dvh items-center justify-center">
         <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
       </div>
     )
@@ -215,12 +161,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const allowed = (href: string) => canAccessPath(role, href)
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
+    <FavoritesProvider userId={session.user.id} accountId={session.account.id} pathname={pathname}>
+    <CommandMenu />
+    <div className="flex h-dvh w-screen overflow-hidden bg-background text-foreground">
       {/* Sidebar — hidden on mobile, replaced by bottom-nav */}
       <aside
         className={cn(
           'hidden flex-shrink-0 flex-col border-r border-border bg-surface transition-[width] duration-150 ease-out md:flex',
-          collapsed ? 'w-14' : 'w-60',
+          collapsed ? 'w-14' : 'w-nav',
         )}
       >
         {/* Account switcher (single-account for now) */}
@@ -244,7 +192,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                className="flex w-full items-center gap-2 border-b border-border px-3 py-3 text-left hover:bg-subtle/50 focus-visible:outline-none focus-visible:bg-subtle/80"
+                className="flex w-full items-center gap-2 border-b border-border px-3 py-3 text-left hover:bg-subtle/50 focus-visible:outline-none focus-visible:bg-subtle/80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 data-testid="account-switcher"
               >
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">
@@ -268,6 +216,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </DropdownMenu>
         )}
 
+        <div className="px-2 pt-2">
+          <GlobalSearch collapsed={collapsed} />
+        </div>
         {/* Primary nav */}
         <nav className="flex-1 overflow-y-auto px-2 py-3">
           <ul className="space-y-0.5">
@@ -280,11 +231,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <a
                   href={item.href}
                   className={cn(
-                    'flex items-center gap-3 rounded-md py-1.5 text-sm transition-colors',
-                    collapsed ? 'justify-center px-0' : 'px-2.5',
+                    'flex h-7 items-center gap-2 rounded-lg type-record font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    collapsed ? 'justify-center px-0' : 'px-1.5',
                     active
-                      ? 'bg-subtle text-foreground'
-                      : 'text-muted-foreground hover:bg-subtle/60 hover:text-foreground',
+                      ? 'bg-foreground/[0.04] text-foreground'
+                      : 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground',
                   )}
                   data-testid={`nav-${item.key}`}
                   aria-label={t(item.labelKey)}
@@ -311,6 +262,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               )
             })}
           </ul>
+          <FavoriteNav collapsed={collapsed} isAdmin={isAdmin} allowed={allowed} />
         </nav>
 
         <Separator />
@@ -352,7 +304,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <DropdownMenuTrigger asChild>
               <button
                 className={cn(
-                  'flex items-center gap-2 rounded-md p-1 hover:bg-subtle/70 focus-visible:outline-none focus-visible:bg-subtle',
+                  'flex items-center gap-2 rounded-md p-1 hover:bg-subtle/70 focus-visible:outline-none focus-visible:bg-subtle focus-visible:ring-2 focus-visible:ring-ring',
                   collapsed ? '' : 'ml-auto',
                 )}
                 data-testid="user-menu"
@@ -420,6 +372,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <MobileNav />
       </main>
     </div>
+    </FavoritesProvider>
   )
 }
 

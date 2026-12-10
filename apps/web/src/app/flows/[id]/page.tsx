@@ -5,9 +5,12 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import type { FlowCheckDTO, FlowDTO } from '@cosmika/shared'
-import { Badge, Button, Input, Textarea } from '@cosmika/ui'
+import { ArrowDown, ArrowUp, Copy, Play, Redo2, Share2, Undo2 } from 'lucide-react'
+import { Button, Input, Textarea } from '@cosmika/ui'
 import '@xyflow/react/dist/style.css'
 
+import { RecordPage, RecordTitleBar, SidePanel, ViewBar } from '../../../components/records/chrome'
+import { Tag } from '../../../components/records/tag'
 import { api } from '../../../lib/api'
 import { apiErrorText } from '../../../lib/api-error'
 import { useStoredSession } from '../../../lib/session-store'
@@ -152,6 +155,20 @@ export default function FlowEditorPage() {
     return () => clearTimeout(timer)
   }, [def, name, dirty])
 
+  // Only one side panel at a time: step, test bot or variables.
+  const openPreview = () => {
+    setShowPreview((v) => !v)
+    setShowVars(false)
+    setSelected(null)
+    setAddingTo(null)
+  }
+  const openVars = () => {
+    setShowVars((v) => !v)
+    setShowPreview(false)
+    setSelected(null)
+    setAddingTo(null)
+  }
+
   /** Bring a group named by a publish check into view on the canvas. */
   function focusGroup(groupId: string): void {
     document
@@ -182,6 +199,8 @@ export default function FlowEditorPage() {
       onSelectBlock: (ref: BlockRef) => {
         setSelected(ref)
         setAddingTo(null)
+        setShowPreview(false)
+        setShowVars(false)
       },
       onRenameGroup: (groupId: string, title: string) => def && change(renameGroup(def, groupId, title)),
       onDeleteGroup: (groupId: string) => {
@@ -194,6 +213,8 @@ export default function FlowEditorPage() {
       onAddBlockClick: (groupId: string) => {
         setAddingTo(groupId)
         setSelected(null)
+        setShowPreview(false)
+        setShowVars(false)
       },
     }),
     [def, selected, change, text],
@@ -209,86 +230,161 @@ export default function FlowEditorPage() {
     return g?.blocks.find((b) => b.id === selected.blockId) ?? null
   })()
 
+  const toolBtn = 'size-6 px-0'
+  const shownName = name || t('flows.untitled')
+
+  const stepPanel =
+    selectedBlock && def && selected ? (
+      <BlockDrawer
+        def={def}
+        groupId={selected.groupId}
+        block={selectedBlock}
+        onChange={change}
+        token={session.session.token}
+        accountId={session.account.id}
+        onClose={() => setSelected(null)}
+        onDelete={() => {
+          change(deleteBlock(def, selected.groupId, selected.blockId))
+          setSelected(null)
+        }}
+      />
+    ) : null
+
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col" data-testid="flow-editor">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2">
-        <Link href={{ pathname: '/flows' }} className="text-sm text-muted-foreground hover:underline">
-          ← {t('flows.back')}
-        </Link>
-        <Input
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value)
-            setDirty(true)
-          }}
-          className="h-8 w-64 text-sm font-medium"
-          data-testid="editor-name"
-        />
-        {flow ? (
-          <Badge variant={flow.hasPublished ? 'success' : 'outline'}>{t(`flows.status_${flow.status.toLowerCase()}` as never)}</Badge>
-        ) : null}
-        {dirty ? <span className="text-[11px] text-warning">{t('flows.unsaved')}</span> : null}
-        {notice ? <span className="text-[11px] text-success" data-testid="editor-status">{notice}</span> : null}
-        {error ? <span className="text-[11px] text-destructive" data-testid="editor-error">{error}</span> : null}
-        <div className="ml-auto flex items-center gap-1.5">
+    <RecordPage panel={stepPanel}>
+      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col" data-testid="flow-editor">
+        <RecordTitleBar
+          icon={Share2}
+          favoriteLabel={shownName}
+          title={
+            <>
+              <span className="max-sm:hidden">
+                <Link href={{ pathname: '/flows' }} className="text-muted-foreground hover:underline">
+                  {t('flows.back')}
+                </Link>{' '}
+                <span className="text-muted-foreground">&gt;</span>{' '}
+              </span>
+              {shownName}
+            </>
+          }
+        >
+          {flow ? (
+            <Tag className="max-sm:hidden" color={flow.hasPublished ? 'green' : 'gray'}>
+              {t(`flows.status_${flow.status.toLowerCase()}` as never)}
+            </Tag>
+          ) : null}
           <Button
-            size="sm"
+            size="xs"
             variant="outline"
-            onClick={undo}
-            disabled={historyRef.current.past.length === 0}
-            title={t('flows.undo')}
-            aria-label={t('flows.undo')}
-            data-testid="editor-undo"
-          >
-            ↩
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={redo}
-            disabled={historyRef.current.future.length === 0}
-            title={t('flows.redo')}
-            aria-label={t('flows.redo')}
-            data-testid="editor-redo"
-          >
-            ↪
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              if (!def) return
-              const center = (
-                window as unknown as { __flowCanvasCenter?: () => { x: number; y: number } }
-              ).__flowCanvasCenter?.() ?? { x: 100, y: 100 }
-              change(addGroupAt(def, Math.round(center.x), Math.round(center.y), text))
-            }}
-            data-testid="editor-add-group"
-          >
-            + {t('flows.group')}
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setShowVars((v) => !v)} data-testid="editor-variables">
-            {'{x}'} {t('flows.variables')}
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setShowJson((v) => !v)}>
-            JSON
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setShowPreview((v) => !v)}
+            aria-pressed={showPreview}
+            onClick={openPreview}
             data-testid="editor-test"
           >
-            ▶ {t('flows.test_bot')}
+            <Play aria-hidden />
+            <span className="max-sm:sr-only">{t('flows.test_short')}</span>
           </Button>
-          <Button size="sm" variant="outline" onClick={() => void save()} disabled={saving} data-testid="editor-save">
-            {saving ? t('flows.saving') : t('common.save')}
-          </Button>
-          <Button size="sm" variant="primary" onClick={() => void publish()} disabled={saving} data-testid="editor-publish">
+          <Button
+            size="xs"
+            variant="primary"
+            onClick={() => void publish()}
+            disabled={saving}
+            data-testid="editor-publish"
+          >
             {t('flows.publish')}
           </Button>
-        </div>
-      </div>
+        </RecordTitleBar>
+        <ViewBar
+          scrollOnPhone
+          left={
+            <Input
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value)
+                setDirty(true)
+              }}
+              aria-label={t('flows.name_label')}
+              className="h-6 w-40 type-record"
+              data-testid="editor-name"
+            />
+          }
+        >
+          <div className="flex items-center gap-1.5">
+            <Button
+              size="xs"
+              variant="outline"
+              className={toolBtn}
+              onClick={undo}
+              disabled={historyRef.current.past.length === 0}
+              title={t('flows.undo')}
+              aria-label={t('flows.undo')}
+              data-testid="editor-undo"
+            >
+              <Undo2 aria-hidden />
+            </Button>
+            <Button
+              size="xs"
+              variant="outline"
+              className={toolBtn}
+              onClick={redo}
+              disabled={historyRef.current.future.length === 0}
+              title={t('flows.redo')}
+              aria-label={t('flows.redo')}
+              data-testid="editor-redo"
+            >
+              <Redo2 aria-hidden />
+            </Button>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => {
+                if (!def) return
+                const center = (
+                  window as unknown as { __flowCanvasCenter?: () => { x: number; y: number } }
+                ).__flowCanvasCenter?.() ?? { x: 100, y: 100 }
+                change(addGroupAt(def, Math.round(center.x), Math.round(center.y), text))
+              }}
+              data-testid="editor-add-group"
+            >
+              + {t('flows.group')}
+            </Button>
+            <Button
+              size="xs"
+              variant="outline"
+              aria-pressed={showVars}
+              onClick={openVars}
+              data-testid="editor-variables"
+            >
+              {'{x}'} {t('flows.variables')}
+            </Button>
+            <Button size="xs" variant="outline" aria-pressed={showJson} onClick={() => setShowJson((v) => !v)}>
+              JSON
+            </Button>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => void save()}
+              disabled={saving}
+              data-testid="editor-save"
+            >
+              {saving ? t('flows.saving') : t('common.save')}
+            </Button>
+          </div>
+          {dirty || notice || error ? (
+            <div className="flex basis-full flex-wrap items-center gap-x-3 text-xs">
+              {dirty ? <span className="text-warning">{t('flows.unsaved')}</span> : null}
+              {notice ? (
+                <span className="text-success" role="status" data-testid="editor-status">
+                  {notice}
+                </span>
+              ) : null}
+              {error ? (
+                <span className="text-destructive" role="alert" data-testid="editor-error">
+                  {error}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+        </ViewBar>
 
       {checks ? (
         <PublishChecks
@@ -298,7 +394,7 @@ export default function FlowEditorPage() {
         />
       ) : null}
 
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
           {def ? (
             <FlowCanvas def={def} onChange={change} ctx={ctx} />
@@ -311,11 +407,11 @@ export default function FlowEditorPage() {
           ) : null}
 
           {addingTo && def ? (
-            <div className="absolute left-1/2 top-4 z-10 max-h-[70vh] w-72 -translate-x-1/2 overflow-y-auto rounded-lg border border-border bg-card p-3 shadow-lg">
+            <div className="absolute left-1/2 top-4 z-10 max-h-96 w-72 -translate-x-1/2 overflow-y-auto rounded-lg border border-border bg-card p-3 shadow-lg">
               <p className="mb-2 text-xs font-medium">{t('flows.add_block')}</p>
               {BLOCK_TYPE_GROUPS.map((cat) => (
                 <div key={cat.key} className="mb-2">
-                  <p className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <p className="mb-1 flex items-center gap-1.5 type-2xs font-semibold uppercase tracking-wide text-muted-foreground">
                     <span className={`h-2 w-2 rounded-full ${KIND_DOT[cat.kind]}`} />
                     {t(`flows.category_${cat.key}` as never)}
                   </p>
@@ -326,7 +422,7 @@ export default function FlowEditorPage() {
                       <button
                         key={type}
                         type="button"
-                        className="flex items-center gap-1.5 rounded-md border border-border px-2 py-1.5 text-left text-[11px] hover:border-primary hover:text-primary"
+                        className="flex items-center gap-1.5 rounded-md border border-border px-2 py-1.5 text-left text-xs hover:border-primary hover:text-primary"
                         onClick={() => {
                           const next = addBlock(def, addingTo, type, text)
                           change(next)
@@ -348,7 +444,7 @@ export default function FlowEditorPage() {
               ))}
               <button
                 type="button"
-                className="mt-1 w-full rounded-md px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted"
+                className="mt-1 w-full rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted"
                 onClick={() => setAddingTo(null)}
               >
                 {t('common.cancel')}
@@ -356,22 +452,6 @@ export default function FlowEditorPage() {
             </div>
           ) : null}
         </div>
-
-        {selectedBlock && def && selected ? (
-          <BlockDrawer
-            def={def}
-            groupId={selected.groupId}
-            block={selectedBlock}
-            onChange={change}
-            token={session.session.token}
-            accountId={session.account.id}
-            onClose={() => setSelected(null)}
-            onDelete={() => {
-              change(deleteBlock(def, selected.groupId, selected.blockId))
-              setSelected(null)
-            }}
-          />
-        ) : null}
 
         {showPreview ? (
           <PreviewPanel
@@ -388,7 +468,8 @@ export default function FlowEditorPage() {
           <RawJson def={def} onChange={change} onError={setError} />
         </div>
       ) : null}
-    </div>
+      </div>
+    </RecordPage>
   )
 }
 
@@ -426,63 +507,34 @@ function BlockDrawer({
     }
   }, [optionsJson, editingJson])
 
+  const iconBtn = 'rounded-md p-1.5 text-muted-foreground hover:bg-muted'
+  const act = (Icon: typeof Copy, label: string, onClick: () => void, testid: string) => (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={onClick}
+      className={iconBtn}
+      data-testid={testid}
+    >
+      <Icon className="size-4" aria-hidden />
+    </button>
+  )
+
   return (
-    <div
-      className="flex h-full w-[320px] shrink-0 flex-col border-l border-border bg-card"
+    <SidePanel
+      title={blockTypeLabel(t, block.type)}
+      closeLabel={t('flows.close')}
+      onClose={onClose}
       data-testid="block-drawer"
     >
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
-          {blockTypeLabel(t, block.type)}
-        </span>
-        <div className="ml-auto flex items-center gap-1">
-          <button
-            type="button"
-            title={t('flows.move_up')}
-            aria-label={t('flows.move_up')}
-            onClick={() => onChange(moveBlock(def, groupId, block.id, -1))}
-            className="rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-muted"
-            data-testid="drawer-move-up"
-          >
-            ↑
-          </button>
-          <button
-            type="button"
-            title={t('flows.move_down')}
-            aria-label={t('flows.move_down')}
-            onClick={() => onChange(moveBlock(def, groupId, block.id, 1))}
-            className="rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-muted"
-            data-testid="drawer-move-down"
-          >
-            ↓
-          </button>
-          <button
-            type="button"
-            title={t('flows.duplicate_block')}
-            aria-label={t('flows.duplicate_block')}
-            onClick={() => onChange(duplicateBlock(def, groupId, block.id))}
-            className="rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-muted"
-            data-testid="drawer-duplicate"
-          >
-            ⧉
-          </button>
-          <button
-            type="button"
-            onClick={onDelete}
-            className="rounded-md px-2 py-1 text-xs text-destructive hover:bg-destructive/10"
-            data-testid="drawer-delete"
-          >
-            {t('common.delete')}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted"
-            aria-label={t('flows.close')}
-          >
-            ✕
-          </button>
-        </div>
+      <div className="flex h-10 items-center justify-end gap-1 border-b border-border px-3">
+        {act(ArrowUp, t('flows.move_up'), () => onChange(moveBlock(def, groupId, block.id, -1)), 'drawer-move-up')}
+        {act(ArrowDown, t('flows.move_down'), () => onChange(moveBlock(def, groupId, block.id, 1)), 'drawer-move-down')}
+        {act(Copy, t('flows.duplicate_block'), () => onChange(duplicateBlock(def, groupId, block.id)), 'drawer-duplicate')}
+        <Button size="xs" variant="ghost" onClick={onDelete} data-testid="drawer-delete">
+          {t('common.delete')}
+        </Button>
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto p-3">
         <BlockEditor
@@ -494,7 +546,7 @@ function BlockDrawer({
           accountId={accountId}
         />
         <details className="rounded-md border border-border/60">
-          <summary className="cursor-pointer px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
+          <summary className="cursor-pointer px-2 py-1.5 text-xs font-medium text-muted-foreground">
             {t('flows.advanced_json')}
           </summary>
           <div className="p-2 pt-0">
@@ -512,16 +564,16 @@ function BlockDrawer({
                   setJsonBad(true)
                 }
               }}
-              className="min-h-[180px] p-2 font-mono text-[11px]"
+              className="min-h-44 p-2 font-mono text-xs"
               data-testid="drawer-json"
             />
             {jsonBad ? (
-              <p className="mt-1 text-[11px] text-destructive">{t('flows.json_invalid_kept')}</p>
+              <p className="mt-1 text-xs text-destructive">{t('flows.json_invalid_kept')}</p>
             ) : null}
           </div>
         </details>
       </div>
-    </div>
+    </SidePanel>
   )
 }
 
@@ -548,7 +600,7 @@ function RawJson({
           onError(t('flows.json_invalid'))
         }
       }}
-      className="h-full p-2 font-mono text-[11px]"
+      className="h-full p-2 font-mono text-xs"
       data-testid="editor-json"
     />
   )

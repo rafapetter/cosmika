@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useState } from 'react'
 import type { AgentBotDTO, AgentBotModel } from '@cosmika/shared'
 import { BUILT_IN_AGENT_TOOLS } from '@cosmika/shared'
@@ -18,23 +18,19 @@ import {
   SelectValue,
   Textarea,
 } from '@cosmika/ui'
+import { Bot, ChevronRight } from 'lucide-react'
 
+import { RecordPage, RecordTitleBar } from '../../../components/records/chrome'
+import { RecordFormBody, recordFormRow } from '../../../components/records/form'
+import { TableSkeleton } from '../../../components/records/table'
 import { ApiError, api } from '../../../lib/api'
 import { useStoredSession } from '../../../lib/session-store'
+import { AGENT_MODELS, budgetPercent, formatUsd } from '../_models'
 import { formatKnowledgeTags, parseKnowledgeTags } from '../knowledge-tags'
-
-const MODELS: AgentBotModel[] = [
-  'claude-opus-5',
-  'claude-sonnet-5',
-  'claude-opus-4-7',
-  'claude-sonnet-4-6',
-  'claude-haiku-4-5',
-  'gpt-5.6-luna',
-  'deepseek/deepseek-v4.1-flash',
-]
 
 export default function AgentBotDetailPage() {
   const t = useTranslations()
+  const locale = useLocale()
   const router = useRouter()
   const params = useParams<{ id: string }>()
   const botId = params.id
@@ -93,35 +89,31 @@ export default function AgentBotDetailPage() {
 
   if (!ready || !session) {
     return (
-      <main className="container flex min-h-screen items-center justify-center">
-        <p className="text-muted-foreground text-sm">{t('common.loading')}</p>
-      </main>
+      <RecordPage>
+        <TableSkeleton />
+      </RecordPage>
     )
   }
   if (loadError) {
     return (
-      <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-5xl p-8 space-y-4">
-        <p className="text-sm text-destructive" role="alert">
-          {loadError}
-        </p>
-        <Link
-          href="/agent-bots"
-          className="text-sm text-muted-foreground hover:underline"
-        >
-          ← {t('agentBots.back_to_list')}
-        </Link>
-      </div>
-      </main>
+      <RecordPage>
+        <RecordTitleBar icon={Bot} title={t('agentBots.title')} />
+        <RecordFormBody>
+          <p className="text-sm text-destructive" role="alert">
+            {loadError}
+          </p>
+          <Link href="/agent-bots" className="text-sm text-muted-foreground hover:underline">
+            ← {t('agentBots.back_to_list')}
+          </Link>
+        </RecordFormBody>
+      </RecordPage>
     )
   }
   if (!bot) {
     return (
-      <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-5xl p-8 space-y-6">
-        <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
-      </div>
-      </main>
+      <RecordPage>
+        <TableSkeleton />
+      </RecordPage>
     )
   }
 
@@ -169,44 +161,54 @@ export default function AgentBotDetailPage() {
     }
   }
 
-  const budgetPct = Math.min(
-    100,
-    Math.round((bot.costLast24hUsd / Math.max(bot.dailyBudgetUsd, 0.0001)) * 100),
-  )
+  const budgetPct = budgetPercent(bot.costLast24hUsd, bot.dailyBudgetUsd)
 
   return (
-    <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-5xl p-8 space-y-6">
-      <div className="mx-auto max-w-2xl space-y-6">
-        <header>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {t('agentBots.edit_title')}
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t('agentBots.cost_last_24h')}: ${bot.costLast24hUsd.toFixed(4)} / $
-            {bot.dailyBudgetUsd.toFixed(2)} ({budgetPct}%) ·{' '}
-            {bot.inboxCount} {t('agentBots.inbox_count')}
+    <RecordPage>
+      <RecordTitleBar
+        icon={Bot}
+        favoriteLabel={bot.name}
+        title={
+          <span className="inline-flex min-w-0 items-center gap-1">
+            <Link href="/agent-bots" className="shrink-0 text-muted-foreground hover:underline">
+              {t('agentBots.title')}
+            </Link>
+            <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="truncate">{bot.name}</span>
+          </span>
+        }
+      />
+      <RecordFormBody>
+        <div className="space-y-1 border-b border-border pb-3">
+          <p className="text-xs text-muted-foreground">
+            {t('agentBots.cost_last_24h')}: {formatUsd(bot.costLast24hUsd, locale, 4)} /{' '}
+            {formatUsd(bot.dailyBudgetUsd, locale)} ({budgetPct}%) · {bot.inboxCount}{' '}
+            {t('agentBots.inbox_count')}
           </p>
-          <div className="mt-2 h-1.5 w-full rounded bg-secondary">
-            <div
-              className="h-1.5 rounded bg-primary"
-              style={{ width: `${budgetPct}%` }}
-            />
+          <div
+            className="h-1 w-full rounded bg-muted"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={budgetPct}
+            aria-label={t('agentBots.cost_last_24h')}
+          >
+            <div className="h-1 rounded bg-primary" style={{ width: `${budgetPct}%` }} />
           </div>
-        </header>
+        </div>
 
         {error ? (
-          <p className="text-sm text-destructive" role="alert">
+          <p className="pt-3 text-sm text-destructive" role="alert">
             {error}
           </p>
         ) : null}
 
-        <form onSubmit={onSave} className="space-y-4">
-          <div className="space-y-2">
+        <form onSubmit={onSave}>
+          <div className={recordFormRow}>
             <Label htmlFor="name">{t('agentBots.name')}</Label>
             <Input id="name" required value={name} onChange={(e) => setName(e.target.value)} />
           </div>
-          <div className="space-y-2">
+          <div className={recordFormRow}>
             <Label htmlFor="description">{t('agentBots.description')}</Label>
             <Input
               id="description"
@@ -214,7 +216,7 @@ export default function AgentBotDetailPage() {
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
-          <div className="space-y-2">
+          <div className={recordFormRow}>
             <Label htmlFor="systemPrompt">{t('agentBots.system_prompt')}</Label>
             <Textarea
               id="systemPrompt"
@@ -224,7 +226,7 @@ export default function AgentBotDetailPage() {
               onChange={(e) => setSystemPrompt(e.target.value)}
             />
           </div>
-          <div className="space-y-2">
+          <div className={recordFormRow}>
             <Label htmlFor="knowledgeTags">{t('agentBots.knowledge_tags')}</Label>
             <Input
               id="knowledgeTags"
@@ -233,26 +235,24 @@ export default function AgentBotDetailPage() {
               onChange={(e) => setKnowledgeTags(e.target.value)}
               data-testid="bot-knowledge-tags"
             />
-            <p className="text-xs text-muted-foreground">
-              {t('agentBots.knowledge_tags_hint')}
-            </p>
+            <p className="text-xs text-muted-foreground">{t('agentBots.knowledge_tags_hint')}</p>
           </div>
-          <div className="space-y-2">
+          <div className={recordFormRow}>
             <Label htmlFor="model">{t('agentBots.model')}</Label>
             <Select value={model} onValueChange={(v) => setModel(v as AgentBotModel)}>
               <SelectTrigger id="model">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {MODELS.map((m) => (
-                  <SelectItem key={m} value={m}>
-                    {m}
+                {AGENT_MODELS.map((m) => (
+                  <SelectItem key={m.value} value={m.value}>
+                    {m.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2">
+          <div className={recordFormRow}>
             <Label htmlFor="dailyBudget">{t('agentBots.daily_budget')}</Label>
             <Input
               id="dailyBudget"
@@ -262,8 +262,9 @@ export default function AgentBotDetailPage() {
               value={dailyBudget}
               onChange={(e) => setDailyBudget(e.target.value)}
             />
+            <p className="text-xs text-muted-foreground">{t('agentBots.daily_budget_help')}</p>
           </div>
-          <div className="space-y-2">
+          <div className={recordFormRow}>
             <Label htmlFor="threshold">{t('agentBots.confidence_threshold')}</Label>
             <Input
               id="threshold"
@@ -278,11 +279,11 @@ export default function AgentBotDetailPage() {
               {t('agentBots.confidence_threshold_hint')}
             </p>
           </div>
-          <div className="space-y-2">
+          <div className={recordFormRow}>
             <Label>{t('agentBots.tools')}</Label>
             <div className="space-y-1">
               {BUILT_IN_AGENT_TOOLS.map((name) => (
-                <label key={name} className="flex items-center gap-2 text-sm">
+                <label key={name} className="flex min-h-10 items-center gap-2 sm:min-h-0">
                   <Checkbox
                     checked={tools.includes(name)}
                     onCheckedChange={(v) =>
@@ -296,38 +297,27 @@ export default function AgentBotDetailPage() {
               ))}
             </div>
           </div>
-          <label className="inline-flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={isActive}
-              onCheckedChange={(v) => setIsActive(v === true)}
-            />
-            {t('agentBots.is_active')}
-          </label>
+          <div className={recordFormRow}>
+            <Label>{t('recordUi.status')}</Label>
+            <label className="flex min-h-10 items-center gap-2 sm:min-h-0">
+              <Checkbox checked={isActive} onCheckedChange={(v) => setIsActive(v === true)} />
+              {t('agentBots.is_active')}
+            </label>
+          </div>
 
-          <div className="flex items-center justify-between">
-            <Link
-              href="/agent-bots"
-              className="text-sm text-muted-foreground hover:underline"
-            >
-              ← {t('agentBots.back_to_list')}
-            </Link>
-            <Button type="submit" disabled={saving} data-testid="save-bot">
+          <div className="flex items-center justify-end py-3">
+            <Button type="submit" variant="primary" size="xs" disabled={saving} data-testid="save-bot">
               {saving ? t('common.loading') : t('agentBots.save_changes')}
             </Button>
           </div>
         </form>
 
-        <section className="rounded-md border border-destructive/30 p-4">
-          <Button
-            variant="destructive"
-            onClick={onDelete}
-            data-testid="delete-bot"
-          >
+        <section className="rounded-md border border-destructive/30 p-3">
+          <Button variant="destructive" size="xs" onClick={onDelete} data-testid="delete-bot">
             {t('agentBots.delete')}
           </Button>
         </section>
-      </div>
-    </div>
-      </main>
+      </RecordFormBody>
+    </RecordPage>
   )
 }

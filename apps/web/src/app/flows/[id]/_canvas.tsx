@@ -461,7 +461,13 @@ function CanvasInner({
         color="#CBD5E0"
         className="!bg-[#F4F5F8] dark:!bg-transparent"
       />
-      <MiniMap pannable zoomable className="!h-28 !w-40" />
+      <MiniMap
+        position="bottom-left"
+        style={{ width: 160, height: 112, marginBottom: 112 }}
+        pannable
+        zoomable
+        className="!h-28 !w-40"
+      />
       <Controls showInteractive={false} />
     </ReactFlow>
   )

@@ -175,6 +175,7 @@ describe('FlowsService — DTOs', () => {
 
   it('toSummaryDTO is the lightweight shape (externalId null-fallback + passthrough)', () => {
     expect(svc.toSummaryDTO(FLOW as never)).toEqual({
+      stepCount: 1,
       id: 'f1',
       name: 'Welcome',
       status: 'DRAFT',
@@ -183,6 +184,10 @@ describe('FlowsService — DTOs', () => {
       externalId: null,
     })
     expect(svc.toSummaryDTO({ ...FLOW, externalId: 'tb1' } as never).externalId).toBe('tb1')
+    const definition = { groups: [{ id: 'g1', blocks: [{ id: 'b1', type: 'text' }, { id: 'b2', type: 'text' }] }, { id: 'g2', blocks: [{ id: 'b3', type: 'text' }] }], edges: [] }
+    expect(svc.toSummaryDTO({ ...FLOW, definition } as never).stepCount).toBe(3)
+    expect(svc.toSummaryDTO({ ...FLOW, definition: { groups: [], edges: [] } } as never).stepCount).toBe(0)
+    expect(svc.toSummaryDTO({ ...FLOW, definition: null } as never).stepCount).toBe(0)
   })
 })
 

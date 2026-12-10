@@ -2,15 +2,19 @@
 
 import * as React from 'react'
 import type { Route } from 'next'
+import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
-  Avatar,
-  AvatarFallback,
-  Badge,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
   Skeleton,
-  initialsOf,
 } from '@cosmika/ui'
+import { ArrowLeft, CornerUpLeft, Ellipsis, SquareCheck, UserRound } from 'lucide-react'
 import type {
   AgentToolCallDTO,
   AiAgentSessionDTO,
@@ -24,6 +28,8 @@ import type {
   WhatsappTemplateDTO,
 } from '@cosmika/shared'
 
+import { RecordChip } from '../../../components/records/record-chip'
+import { Tag, type TagColor } from '../../../components/records/tag'
 import { ApiError, api } from '../../../lib/api'
 import { apiErrorCode, apiErrorText } from '../../../lib/api-error'
 import { useStoredSession } from '../../../lib/session-store'
@@ -41,8 +47,10 @@ import { ProtocolBadge } from './_protocol'
 import { ConversationSidebar } from './_sidebar'
 import { Thread } from './_thread'
 
-function statusBadge(s: ConversationStatus) {
-  return s === 'OPEN' ? 'open' : s === 'PENDING' ? 'pending' : 'resolved'
+const STATUS_COLOR: Record<ConversationStatus, TagColor> = {
+  OPEN: 'sky',
+  PENDING: 'yellow',
+  RESOLVED: 'green',
 }
 
 export default function ConversationDetailPage() {
@@ -75,6 +83,11 @@ export default function ConversationDetailPage() {
   // reaction, a send that did not go): shown above the composer.
   const [notice, setNotice] = React.useState<string | null>(null)
   const [sending, setSending] = React.useState(false)
+  // The contact panel is closed until the chip in the header opens it.
+  const [detailsOpen, setDetailsOpen] = React.useState(false)
+  React.useEffect(() => {
+    setDetailsOpen(false)
+  }, [conversationId])
   // Sends shown in the thread before the server confirmed them, and the
   // queue that keeps them in the order they were typed.
   const pendingRef = React.useRef(new Map<string, MessageDTO>())
@@ -682,44 +695,139 @@ export default function ConversationDetailPage() {
   return (
     <div className="flex min-w-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Thread header */}
-        <header className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-2.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Avatar className="h-8 w-8 shrink-0">
-              <AvatarFallback>{initialsOf(name)}</AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">
-                <span className="mr-1.5 font-normal text-muted-foreground/70">
-                  #{conversation.displayId}
-                </span>
-                {name}
-              </p>
-              <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-                <span className="truncate">
-                  {conversation.inbox?.name ?? ''} ·{' '}
-                  {conversation.contact.email ||
-                    conversation.contact.phoneNumber ||
-                    '-'}
-                </span>
-                <ProtocolBadge conversationId={conversation.id} protocol={conversation.protocol} />
-              </p>
-            </div>
+        {/* Thread header: 48px, the contact chip opens the contact panel. */}
+        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-input bg-surface px-3">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            <Link
+              href="/conversations"
+              aria-label={t('conversations.back_to_list')}
+              title={t('conversations.back_to_list')}
+              className="-ml-1 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground max-sm:size-10 lg:hidden"
+              data-testid="back-to-list"
+            >
+              <ArrowLeft className="size-4" aria-hidden />
+            </Link>
+            <span className="shrink-0 type-record tabular-nums text-muted-foreground">
+              #{conversation.displayId}
+            </span>
+            {/* The contact's name is what the header is for: it keeps at
+                least 96px and the protocol gives way first. */}
+            <h1 className="min-w-24 truncate type-record font-medium" data-testid="conversation-title">
+              <RecordChip
+                name={name}
+                shape="round"
+                onClick={() => setDetailsOpen(true)}
+                aria-expanded={detailsOpen}
+              />
+            </h1>
+            <span className="hidden min-w-0 truncate type-record text-muted-foreground md:inline">
+              {conversation.inbox?.name ?? ''}
+            </span>
+            <span className="hidden min-w-0 overflow-hidden sm:flex">
+              <ProtocolBadge conversationId={conversation.id} protocol={conversation.protocol} />
+            </span>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
             {conversation.forwardedFrom ? (
               <a
                 href={`/conversations/${conversation.forwardedFrom.id}`}
                 title={t('conversations.open_source_conversation')}
-                className="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted/80"
+                className="inline-flex h-6 items-center gap-1 rounded bg-muted px-1.5 text-xs text-muted-foreground hover:bg-muted/80"
                 data-testid="forwarded-from-pill"
               >
-                ← {t('conversations.forwarded_from', { id: conversation.forwardedFrom.displayId })}
+                <CornerUpLeft className="size-3" aria-hidden />
+                {t('conversations.forwarded_from', { id: conversation.forwardedFrom.displayId })}
               </a>
             ) : null}
-            <Badge variant={statusBadge(conversation.status)}>
+            {meAssigned ? (
+              <span
+                className="inline-flex h-8 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground"
+                data-testid="header-assignee"
+              >
+                <UserRound className="size-3.5" aria-hidden />
+                {t('conversations.assigned_to_you')}
+              </span>
+            ) : (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                className="gap-1.5"
+                onClick={onAssignToMe}
+                title={
+                  conversation.assignee
+                    ? t('conversations.assigned_to_other', {
+                        name: conversation.assignee.fullName ?? conversation.assignee.email,
+                      })
+                    : undefined
+                }
+                data-testid="header-assign-to-me"
+              >
+                <UserRound className="size-3.5" aria-hidden />
+                {t('conversations.take_over_short')}
+              </Button>
+            )}
+            <Tag color={STATUS_COLOR[conversation.status]}>
               {t(`conversation.${conversation.status.toLowerCase() as 'open' | 'pending' | 'resolved'}`)}
-            </Badge>
+            </Tag>
+            {/* A closed conversation is never reopened: the panel offers a new one. */}
+            {conversation.status !== 'RESOLVED' ? (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                className="gap-1.5"
+                onClick={() => onStatusChange('RESOLVED')}
+                data-testid="header-resolve"
+              >
+                <SquareCheck className="size-3.5" aria-hidden />
+                {t('conversations.resolve_short')}
+              </Button>
+            ) : null}
+          </div>
+          <div className="flex shrink-0 items-center gap-1 sm:hidden">
+            <Tag color={STATUS_COLOR[conversation.status]}>
+              {t(`conversation.${conversation.status.toLowerCase() as 'open' | 'pending' | 'resolved'}`)}
+            </Tag>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="xs" variant="ghost" className="min-h-10 min-w-10" aria-label={t('recordUi.actions')}>
+                  <Ellipsis className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {conversation.protocol ? (
+                  <DropdownMenuLabel className="font-mono text-xs font-normal text-muted-foreground" data-testid="header-mobile-protocol">
+                    {t('protocol.label')} {conversation.protocol}
+                  </DropdownMenuLabel>
+                ) : null}
+                {meAssigned ? null : (
+                  <DropdownMenuItem onSelect={() => void onAssignToMe()}>
+                    <UserRound className="size-3.5" />
+                    {t('conversations.take_over_short')}
+                  </DropdownMenuItem>
+                )}
+                {conversation.status !== 'RESOLVED' ? (
+                  <DropdownMenuItem
+                    onSelect={() => void onStatusChange('RESOLVED')}
+                    data-testid="header-mobile-resolve"
+                  >
+                    <SquareCheck className="size-3.5" />
+                    {t('conversations.resolve_short')}
+                  </DropdownMenuItem>
+                ) : null}
+                {conversation.forwardedFrom ? (
+                  <DropdownMenuItem asChild>
+                    <a href={`/conversations/${conversation.forwardedFrom.id}`}>
+                      {t('conversations.open_source_conversation')}
+                    </a>
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem onSelect={() => setDetailsOpen(true)}>
+                  {t('conversations.detail_open')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
@@ -794,6 +902,8 @@ export default function ConversationDetailPage() {
         previousConversations={previousConversations}
         accountLabels={accountLabels}
         onToggleLabel={onToggleLabel}
+        open={detailsOpen}
+        onClose={() => setDetailsOpen(false)}
       />
     </div>
   )

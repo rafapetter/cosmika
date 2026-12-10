@@ -283,6 +283,7 @@ export class FlowsService {
 
   toSummaryDTO(flow: Flow): FlowSummaryDTO {
     return {
+      stepCount: countSteps(flow.definition),
       id: flow.id,
       name: flow.name,
       status: flow.status,
@@ -303,4 +304,14 @@ export function previewAgentReply(locale: string): string {
     default:
       return '🤖 (resposta do agente de IA: não é gerada no teste)'
   }
+}
+
+/** Sum of the blocks of every group; a malformed stored definition counts as 0. */
+function countSteps(definition: unknown): number {
+  const groups = (definition as { groups?: unknown } | null)?.groups
+  if (!Array.isArray(groups)) return 0
+  return groups.reduce((total: number, group: unknown) => {
+    const blocks = (group as { blocks?: unknown } | null)?.blocks
+    return total + (Array.isArray(blocks) ? blocks.length : 0)
+  }, 0)
 }
